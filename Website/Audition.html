@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bolflix · Auditions</title>
+<style>
+  :root {
+    --bg:#0b0b10; --bg-2:#13131a; --bg-3:#1a1a23;
+    --surface:rgba(255,255,255,.045); --surface-2:rgba(255,255,255,.08);
+    --border:rgba(255,255,255,.10); --border-strong:rgba(255,255,255,.18);
+    --text:#f5f5f8; --text-2:#b9b9c6; --text-3:#7c7c8a;
+    --accent:#e50914; --accent-2:#ff1f2a; --accent-glow:rgba(229,9,20,.40);
+    --gold:#ffc107; --gold-2:#ffdb4d; --gold-glow:rgba(255,193,7,.35); --gold-soft:rgba(255,193,7,.14);
+    --green:#4ade80; --red:#ff6b6b; --blue:#60a5fa;
+    --shadow:0 14px 44px rgba(0,0,0,.55); --shadow-sm:0 4px 16px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+  html[data-theme="light"] {
+    --bg:#f3f3f7; --bg-2:#ffffff; --bg-3:#ececf2;
+    --surface:rgba(0,0,0,.035); --surface-2:rgba(0,0,0,.065);
+    --border:rgba(0,0,0,.09); --border-strong:rgba(0,0,0,.16);
+    --text:#14141a; --text-2:#4c4c58; --text-3:#8a8a96;
+    --accent:#d4080f; --accent-2:#e50914; --accent-glow:rgba(212,8,15,.28);
+    --gold:#b8860b; --gold-2:#d4a017; --gold-glow:rgba(184,134,11,.28); --gold-soft:rgba(184,134,11,.14);
+    --green:#15803d; --red:#dc2626; --blue:#2563eb;
+    --shadow:0 14px 44px rgba(0,0,0,.14); --shadow-sm:0 4px 16px rgba(0,0,0,.08);
+    color-scheme:light;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--text);background:var(--bg);transition:background .35s,color .35s}
+  body{overflow-x:hidden;min-height:100vh}
+
+  /* Topbar */
+  .topbar{position:sticky;top:0;height:62px;padding:0 20px;display:flex;align-items:center;gap:12px;background:var(--bg-2);border-bottom:1px solid var(--border);z-index:50;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+  .back-btn{width:38px;height:38px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+  .back-btn:hover{background:var(--surface-2);border-color:var(--border-strong)}
+  .back-btn:active{transform:scale(.92)}
+  .back-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .topbar-title{font-size:1.05rem;font-weight:700;flex:1;letter-spacing:-.3px}
+  .topbar-title .accent{background:linear-gradient(100deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-weight:800}
+  .sync-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:20px;font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;background:var(--surface);border:1px solid var(--border);color:var(--text-3);white-space:nowrap;transition:all .3s}
+  .sync-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(74,222,128,.7);animation:pulse 1.8s ease-in-out infinite}
+  .sync-badge.syncing .dot{background:var(--gold);box-shadow:0 0 8px var(--gold-glow)}
+  .sync-badge.error .dot{background:var(--red);animation:none}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+  /* Page */
+  .page{max-width:1240px;margin:0 auto;padding:20px 18px 80px}
+  .page-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .page-head h1{font-size:clamp(1.3rem,4.5vw,1.7rem);font-weight:800;letter-spacing:-.5px}
+  .page-head h1 .gold{color:var(--gold)}
+  .page-head p{font-size:.82rem;color:var(--text-3);margin-top:2px}
+
+  /* Toolbar: refresh + sort (2-col grid on mobile) */
+  .toolbar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .tool-btn{padding:11px 14px;border-radius:11px;font-size:.86rem;font-weight:600;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,box-shadow .2s,background .2s,border-color .2s,opacity .2s;border:1.5px solid var(--border);background:var(--surface);color:var(--text);white-space:nowrap;position:relative}
+  .tool-btn:hover{background:var(--surface-2);border-color:var(--border-strong);transform:translateY(-1px)}
+  .tool-btn:active{transform:translateY(0) scale(.97)}
+  .tool-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .tool-btn.gold{border-color:rgba(255,193,7,.4);color:var(--gold)}
+  .tool-btn.gold:hover{background:var(--gold-soft)}
+  .tool-btn.loading{pointer-events:none;opacity:.8}
+  .tool-btn .spin{display:none;width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite}
+  .tool-btn.loading .spin{display:inline-block}
+  .tool-btn.loading svg{display:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .sort-wrap{position:relative}
+  .sort-wrap select{width:100%;padding:11px 36px 11px 14px;border-radius:11px;font-size:.86rem;font-weight:600;font-family:inherit;border:1.5px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;appearance:none;-webkit-appearance:none;outline:none;transition:border-color .2s,background .2s}
+  .sort-wrap select:hover{background:var(--surface-2);border-color:var(--border-strong)}
+  .sort-wrap select:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-glow)}
+  .sort-wrap::after{content:'';position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid var(--text-3)}
+
+  /* Search */
+  .search-wrap{position:relative;margin-bottom:14px}
+  .search-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;stroke:var(--text-3);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  .search-wrap input{width:100%;padding:12px 14px 12px 42px;border-radius:11px;font-size:.88rem;font-family:inherit;border:1.5px solid var(--border);background:var(--surface);color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
+  .search-wrap input:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-glow);background:var(--surface-2)}
+  .search-wrap input::placeholder{color:var(--text-3)}
+
+  /* Table (desktop) */
+  .table-wrap{background:var(--bg-2);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:var(--shadow-sm);position:relative}
+  table{width:100%;border-collapse:collapse;font-size:.86rem}
+  thead{background:var(--bg-3)}
+  th{padding:12px 14px;text-align:left;font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--gold);border-bottom:1px solid var(--border);white-space:nowrap}
+  td{padding:12px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+  tbody tr{transition:background .15s}
+  tbody tr:hover{background:var(--surface)}
+  tbody tr:last-child td{border-bottom:none}
+  td.sr{font-variant-numeric:tabular-nums;color:var(--text-3);font-weight:700;width:60px}
+  td.name{font-weight:700}
+  td.mobile{font-variant-numeric:tabular-nums;color:var(--text-2);white-space:nowrap}
+  .view-btn{padding:8px 14px;border-radius:9px;font-size:.78rem;font-weight:700;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border:none;background:linear-gradient(135deg,var(--gold),var(--gold-2));color:#1a1a1f;box-shadow:0 4px 12px var(--gold-glow);transition:filter .15s,transform .1s}
+  .view-btn:hover{filter:brightness(1.08)}
+  .view-btn:active{transform:translateY(1px)}
+  .view-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .view-btn.loading{opacity:.7;pointer-events:none}
+  .view-btn.loading svg{display:none}
+  .view-btn.loading::before{content:'';width:12px;height:12px;border:2px solid rgba(0,0,0,.3);border-top-color:#1a1a1f;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+
+  /* Empty / loading states inside the table wrapper */
+  .table-state{padding:34px 16px;text-align:center;color:var(--text-3);font-size:.86rem}
+  .table-state .big-spin{width:34px;height:34px;border:3px solid var(--surface-2);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px}
+  .table-state svg{width:40px;height:40px;stroke:var(--text-3);fill:none;stroke-width:1.5;opacity:.6;margin-bottom:10px}
+
+  /* Detail view (replaces list when opened) */
+  .detail{display:none;animation:fadeIn .35s ease}
+  .detail.show{display:block}
+  .list-view{display:block;animation:fadeIn .35s ease}
+  .list-view.hidden{display:none}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .detail-card{background:var(--bg-2);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:var(--shadow-sm)}
+  .detail-head{display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+  .detail-back{width:40px;height:40px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);border-radius:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+  .detail-back:hover{background:var(--surface-2);border-color:var(--gold);color:var(--gold)}
+  .detail-back svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .detail-head h2{font-size:1.25rem;font-weight:800;flex:1;letter-spacing:-.3px;word-break:break-word}
+  .detail-head .sr-badge{font-size:.72rem;font-weight:800;color:var(--gold);background:var(--gold-soft);padding:4px 10px;border-radius:8px;border:1px solid rgba(255,193,7,.3);white-space:nowrap}
+  .detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .detail-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;transition:border-color .2s,background .2s}
+  .detail-item:hover{border-color:var(--border-strong);background:var(--surface-2)}
+  .detail-item .lbl{font-size:.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.9px;color:var(--gold);opacity:.9;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+  .detail-item .lbl svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .detail-item .val{font-size:.92rem;font-weight:600;color:var(--text);word-break:break-word;line-height:1.45}
+  .detail-item .val a{color:var(--blue);text-decoration:none;word-break:break-all;border-bottom:1px dashed rgba(96,165,250,.4);transition:border-color .2s}
+  .detail-item .val a:hover{border-bottom-color:var(--blue)}
+  .detail-item .val.empty{color:var(--text-3);font-weight:500;font-style:italic}
+  .detail-item.wide{grid-column:1/-1}
+  .detail-item.note .val{font-weight:500;white-space:pre-wrap;line-height:1.6}
+  .call-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:9px;font-size:.8rem;font-weight:700;background:linear-gradient(135deg,var(--green),#16a34a);color:#fff;border:none;cursor:pointer;text-decoration:none;box-shadow:0 4px 12px rgba(34,197,94,.35);transition:filter .15s,transform .1s}
+  .call-btn:hover{filter:brightness(1.08)}
+  .call-btn:active{transform:translateY(1px)}
+  .call-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .social-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .social-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:.78rem;font-weight:700;background:var(--gold-soft);border:1px solid rgba(255,193,7,.35);color:var(--gold);text-decoration:none;transition:transform .15s,box-shadow .2s}
+  .social-chip:hover{transform:translateY(-1px);box-shadow:0 4px 12px var(--gold-glow)}
+  .social-chip svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .video-link{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:11px;font-size:.88rem;font-weight:800;background:linear-gradient(135deg,var(--accent),#a9050d);color:#fff;text-decoration:none;box-shadow:0 6px 18px var(--accent-glow);transition:filter .15s,transform .1s}
+  .video-link:hover{filter:brightness(1.1)}
+  .video-link:active{transform:translateY(1px)}
+  .video-link svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+
+  /* Toast */
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--bg-3);color:var(--text);padding:13px 22px;border-radius:12px;border:1px solid var(--border-strong);box-shadow:var(--shadow);font-size:.88rem;font-weight:600;z-index:9999;max-width:90vw;opacity:0;transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .3s;pointer-events:none;display:flex;align-items:center;gap:8px}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .toast.success{border-color:rgba(74,222,128,.5);color:var(--green)}
+  .toast.error{border-color:rgba(255,107,107,.5);color:var(--red)}
+  .toast.gold{border-color:var(--gold);color:var(--gold)}
+
+  /* Mobile responsiveness */
+  @media (max-width:768px){
+    .topbar{padding:0 14px;height:58px;gap:8px}
+    .topbar-title{font-size:.92rem}
+    .page{padding:16px 12px 70px}
+    .page-head h1{font-size:1.25rem}
+    /* Table becomes card list */
+    thead{display:none}
+    table,tbody,tr,td{display:block;width:100%}
+    tbody tr{border:1px solid var(--border);border-radius:12px;margin:10px;padding:4px 0;background:var(--bg-2)}
+    tbody tr:hover{background:var(--bg-2)}
+    td{border-bottom:none;padding:6px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    td::before{content:attr(data-label);font-size:.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--gold);opacity:.9;flex-shrink:0}
+    td.sr{width:auto;color:var(--text-2)}
+    td.sr::before{content:'Sr.'}
+    td.name{font-size:1rem}
+    td.name::before{content:'Name'}
+    td.mobile::before{content:'Mobile'}
+    td.action{justify-content:stretch;padding-top:10px;border-top:1px dashed var(--border);margin-top:4px}
+    td.action::before{display:none}
+    td.action .view-btn{width:100%;justify-content:center;padding:11px}
+    .table-wrap{background:transparent;border:none;box-shadow:none;overflow:visible}
+    .detail-card{padding:16px}
+    .detail-grid{grid-template-columns:1fr}
+    .detail-item.wide{grid-column:auto}
+  }
+  @media (max-width:380px){
+    .toolbar{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+  /* ===== White text overrides (mobile number + audition video link) ===== */
+
+/* 1) Mobile number — the tap-to-call button AND the plain-text fallback */
+.call-btn,
+.call-btn:visited,
+.call-btn:link {
+  color: #ffffff !important;
+  text-decoration: none;
+}
+.call-btn svg { stroke: #ffffff; }
+
+/* If the mobile number is shown as plain text (no tel: link), make it white too.
+   In the detail view it's wrapped in .detail-item > .val. The call button above
+   already covers the linked case; this covers the non-linked fallback. */
+.detail-item .val > a.call-btn { color:#ffffff !important; }
+
+/* 2) Audition video link — the big "Watch Audition Video" button */
+.video-link,
+.video-link:visited,
+.video-link:link,
+.video-link:hover,
+.video-link:active {
+  color: #ffffff !important;
+  text-decoration: none;
+}
+.video-link svg { stroke: #ffffff; }
+
+/* 3) If "Audition Video" is ever rendered as a plain link (the "Not provided"
+   empty state already uses .empty, so this only affects a real link fallback) */
+.detail-item .val a:not(.video-link):not(.call-btn):not(.social-chip) {
+  color: #ffffff !important;
+}
+</style>
+</head>
+<body>
+
+<!-- Auth guard (same convention as Originals.html) -->
+<script>
+(function guard(){
+  try{
+    const remRaw=localStorage.getItem('bolflix_remember');
+    const sesRaw=sessionStorage.getItem('bolflix_session');
+    let valid=false;
+    if(remRaw){const r=JSON.parse(remRaw);if(r.expiresAt&&Date.now()<=r.expiresAt)valid=true;else localStorage.removeItem('bolflix_remember');}
+    if(!valid&&sesRaw){const s=JSON.parse(sesRaw);if(s&&s.username)valid=true;}
+    if(!valid){window.location.replace('index.html');document.documentElement.style.visibility='hidden';}
+  }catch(_){window.location.replace('index.html');}
+})();
+</script>
+
+<div class="topbar">
+  <button class="back-btn" onclick="location.href='../home.html'" aria-label="Back">
+    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+  </button>
+  <div class="topbar-title">Bol<span class="accent">flix</span> · Auditions</div>
+  <span class="sync-badge" id="syncBadge"><span class="dot"></span><span id="syncText">Live</span></span>
+</div>
+
+<div class="page">
+  <!-- LIST VIEW -->
+  <div class="list-view" id="listView">
+    <div class="page-head">
+      <div>
+        <h1>Audition <span class="gold">Entries</span></h1>
+        <p>Latest submissions from the sheet · <span id="countText">0 entries</span></p>
+      </div>
+    </div>
+
+    <!-- Toolbar: Refresh + Sort (2-col grid on mobile) -->
+    <div class="toolbar">
+      <button class="tool-btn gold" id="refreshBtn" type="button">
+        <span class="spin"></span>
+        <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        <span>Refresh</span>
+      </button>
+      <div class="sort-wrap">
+        <select id="sortSelect" aria-label="Sort by date">
+          <option value="latest">Latest</option>
+          <option value="this_week">This week</option>
+          <option value="last_7_days">Last 7 days</option>
+          <option value="this_month">This Month</option>
+          <option value="last_30_days">Last 30 days</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Search -->
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="searchInput" type="search" placeholder="Search by name, mobile, experience…" autocomplete="off" />
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrap" id="tableWrap">
+      <table id="auditionTable">
+        <thead>
+          <tr>
+            <th>Sr. No</th>
+            <th>Full Name</th>
+            <th>Mobile No</th>
+            <th style="text-align:right">Action</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- DETAIL VIEW -->
+  <div class="detail" id="detailView">
+    <div class="detail-card" id="detailCard"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   CONFIG
+   ============================================================ */
+const CONFIG = {
+  API_URL: 'https://script.google.com/macros/s/AKfycbzGPJNBKajM8udnmIKHMFOL5Zr1qX1JLVcpYLp6JfPbIUzveDlfM_X2m8f_ye34aQ8k/exec',
+  SPREADSHEET_ID: '12L78K0kUbvjb3eLSUB1JF2g8P9311BmG0TQ_aIUFgFs',
+  SHEET_NAME: 'Audition',
+  GET_ACTION: 'getfrontpage',
+  THEME_KEY: 'bolflix_theme',
+  CACHE_KEY: 'bolflix_audition_cache_v1',
+  CACHE_TTL_MS: 2 * 60 * 1000,
+  POLL_MS: 30 * 1000,            // background auto-fetch interval
+  HEADERS: [
+    'Sr. No','Full Name','Mobile No','Experience','Last working session',
+    'Interested In','Specify','Social Media 1','Link 1','Social Media 2','Link 2',
+    'Social Media 3','Link 3','Note','Audition Video Link'
+  ]
+};
+
+/* ============================================================
+   DOM / UTIL
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+function escapeHtml(s){
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function showToast(msg, type = 'success'){
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => t.classList.remove('show'), 3000);
+}
+function setSync(state, text){
+  const b = $('syncBadge');
+  b.classList.remove('syncing','error');
+  if(state === 'syncing') b.classList.add('syncing');
+  else if(state === 'error') b.classList.add('error');
+  $('syncText').textContent = text;
+}
+function normKey(s){ return String(s).trim().toLowerCase().replace(/[\s._-]+/g,''); }
+function getField(row, name){
+  if(row[name] !== undefined) return row[name];
+  const target = normKey(name);
+  const k = Object.keys(row).find(key => normKey(key) === target);
+  return k ? row[k] : '';
+}
+
+/* ============================================================
+   THEME — follows system + stored preference, NO toggle button
+   ============================================================ */
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+}
+(function initTheme(){
+  let s = null;
+  try{ s = localStorage.getItem(CONFIG.THEME_KEY); }catch(_){}
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(s === 'dark' || s === 'light' ? s : (prefersDark ? 'dark' : 'light'));
+  // React to OS theme change if user hasn't picked a theme
+  try{
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+      if(!localStorage.getItem(CONFIG.THEME_KEY)) applyTheme(e.matches ? 'dark' : 'light');
+    });
+  }catch(_){}
+})();
+
+/* ============================================================
+   AUTH (same storage convention as Originals.html)
+   ============================================================ */
+function getAuthToken(){
+  try{
+    const rem = localStorage.getItem('bolflix_remember');
+    if(rem){ const r = JSON.parse(rem); if(r && r.token && (!r.expiresAt || Date.now() <= r.expiresAt)) return r.token; }
+    const ses = sessionStorage.getItem('bolflix_session');
+    if(ses){ const s = JSON.parse(ses); if(s && s.token) return s.token; }
+  }catch(_){}
+  return '';
+}
+
+/* ============================================================
+   API
+   ============================================================ */
+async function apiGetRows(){
+  const token = getAuthToken();
+  const params = new URLSearchParams({
+    action: CONFIG.GET_ACTION,
+    spreadsheetId: CONFIG.SPREADSHEET_ID,
+    frontSpreadsheetId: CONFIG.SPREADSHEET_ID,
+    frontSheetName: CONFIG.SHEET_NAME,
+    sheetName: CONFIG.SHEET_NAME,
+    t: String(Date.now())
+  });
+  if(token) params.set('token', token);
+  const res = await fetch(`${CONFIG.API_URL}?${params.toString()}`, { cache:'no-store' });
+  if(!res.ok) throw new Error('HTTP ' + res.status);
+  const text = await res.text();
+  let json;
+  try { json = JSON.parse(text); }
+  catch(e){ throw new Error('Server returned non-JSON: ' + text.slice(0,120)); }
+  if(json.status !== 'success' || !Array.isArray(json.data)) {
+    throw new Error((json && json.message) || 'Bad response');
+  }
+  return json.data;
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let allRows = [];              // raw rows from the sheet (objects)
+let displayRows = [];          // filtered + sorted
+let loading = false;
+let fetchPromise = null;
+let lastFetch = 0;
+let lastSignature = '';
+let pollTimer = null;
+let searchTerm = '';
+let sortMode = 'latest';
+let currentDetail = null;
+
+/* ============================================================
+   LOAD (background, coalesced, cached, auto-refresh)
+   ============================================================ */
+async function loadRows(force = false, silent = false){
+  if(fetchPromise) return fetchPromise;
+
+  // 1) Try cache first if not forcing
+  if(!force){
+    try{
+      const raw = localStorage.getItem(CONFIG.CACHE_KEY);
+      if(raw){
+        const p = JSON.parse(raw);
+        if(p.ts && Date.now() - p.ts < CONFIG.CACHE_TTL_MS && Array.isArray(p.rows)){
+          allRows = p.rows;
+          lastFetch = p.ts;
+          lastSignature = p.sig || '';
+          rebuildDisplay();
+          if(!silent) setSync('ok','Live');
+          return;
+        }
+      }
+    }catch(_){}
+  }
+
+  loading = true;
+  if(!silent){ setSync('syncing','Loading'); renderTableLoading(); }
+
+  fetchPromise = (async () => {
+    try{
+      const rows = await apiGetRows();
+      const sig = signatureOf(rows);
+      if(sig !== lastSignature){
+        allRows = rows;
+        lastSignature = sig;
+        lastFetch = Date.now();
+        try{
+          localStorage.setItem(CONFIG.CACHE_KEY, JSON.stringify({
+            ts: lastFetch, rows: allRows, sig: lastSignature
+          }));
+        }catch(_){}
+        rebuildDisplay();
+        if(!silent && allRows.length) showToast('Updated · ' + allRows.length + ' entries', 'success');
+      }else{
+        // No change — still refresh timestamp to keep cache warm
+        lastFetch = Date.now();
+        try{
+          localStorage.setItem(CONFIG.CACHE_KEY, JSON.stringify({
+            ts: lastFetch, rows: allRows, sig: lastSignature
+          }));
+        }catch(_){}
+        if(!silent) rebuildDisplay();
+      }
+      setSync('ok','Live');
+    }catch(err){
+      console.error('loadRows:', err);
+      setSync('error','Error');
+      if(!silent) showToast('Load failed: ' + err.message, 'error');
+      if(!allRows.length) renderTableError(err.message);
+    }finally{
+      loading = false;
+      fetchPromise = null;
+    }
+  })();
+  return fetchPromise;
+}
+
+function signatureOf(rows){
+  // Cheap signature: length + first/last row + a few fields from every row
+  try{
+    const s = rows.length + '|' +
+      (rows[0] ? JSON.stringify(rows[0]).slice(0,80) : '') + '|' +
+      (rows[rows.length-1] ? JSON.stringify(rows[rows.length-1]).slice(0,80) : '') + '|' +
+      rows.map(r => getField(r,'Sr. No') + ':' + getField(r,'Full Name')).join('~').slice(0,200);
+    return s;
+  }catch(_){ return String(rows.length); }
+}
+
+/* Auto-refresh: poll every 30s while tab is visible */
+function startPolling(){
+  if(pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(() => {
+    if(document.hidden) return;
+    if(fetchPromise) return;
+    loadRows(true, true);   // silent background fetch
+  }, CONFIG.POLL_MS);
+}
+document.addEventListener('visibilitychange', () => {
+  if(!document.hidden && Date.now() - lastFetch > CONFIG.POLL_MS){
+    loadRows(true, true);
+  }
+});
+
+/* ============================================================
+   FILTER + SORT
+   ============================================================ */
+function parseDate(v){
+  if(!v) return null;
+  if(v instanceof Date) return isNaN(v.getTime()) ? null : v;
+  const s = String(v).trim();
+  if(!s) return null;
+  // yyyy-mm-dd
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)){ const d = new Date(s); return isNaN(d) ? null : d; }
+  // dd/mm/yyyy or dd-mm-yyyy
+  let m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+  if(m){
+    let [_, a, b, y] = m; y = Number(y); if(y < 100) y += 2000;
+    const d = new Date(y, Number(b) - 1, Number(a));
+    return isNaN(d) ? null : d;
+  }
+  // mm/dd/yyyy fallback
+  m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+  if(m){
+    let [_, a, b, y] = m; y = Number(y); if(y < 100) y += 2000;
+    const d = new Date(y, Number(a) - 1, Number(b));
+    return isNaN(d) ? null : d;
+  }
+  const d = new Date(s);
+  return isNaN(d) ? null : d;
+}
+
+function rowDate(row){
+  return parseDate(getField(row,'Last working session')) ||
+         parseDate(getField(row,'Date')) ||
+         parseDate(getField(row,'Timestamp')) ||
+         null;
+}
+
+function filterBySortMode(rows, mode){
+  const now = new Date();
+  const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const today = startOfDay(now);
+  let from = 0;
+  if(mode === 'this_week'){
+    // start of current week (Sunday)
+    const dow = now.getDay();
+    const ws = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
+    from = ws.getTime();
+  }else if(mode === 'last_7_days'){
+    from = today - 6 * 86400000;
+  }else if(mode === 'this_month'){
+    from = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  }else if(mode === 'last_30_days'){
+    from = today - 29 * 86400000;
+  }else{
+    // latest — no filter
+    return rows.slice();
+  }
+  return rows.filter(r => {
+    const d = rowDate(r);
+    if(!d) return false;
+    return d.getTime() >= from;
+  });
+}
+
+function sortRows(rows, mode){
+  const out = rows.slice();
+  out.sort((a, b) => {
+    const da = rowDate(a), db = rowDate(b);
+    // newest first when dates exist; otherwise keep sheet order
+    if(da && db) return db - da;
+    if(da) return -1;
+    if(db) return 1;
+    // fall back to Sr. No ascending
+    const sa = parseInt(getField(a,'Sr. No'), 10) || 0;
+    const sb = parseInt(getField(b,'Sr. No'), 10) || 0;
+    return sa - sb;
+  });
+  return out;
+}
+
+function applySearch(rows){
+  const q = searchTerm.trim().toLowerCase();
+  if(!q) return rows;
+  return rows.filter(r => {
+    const hay = [
+      getField(r,'Full Name'), getField(r,'Mobile No'), getField(r,'Experience'),
+      getField(r,'Interested In'), getField(r,'Specify'), getField(r,'Note')
+    ].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+function rebuildDisplay(){
+  let rows = allRows.slice();
+  rows = filterBySortMode(rows, sortMode);
+  rows = applySearch(rows);
+  rows = sortRows(rows, sortMode);
+  displayRows = rows;
+  renderTable();
+  $('countText').textContent = displayRows.length + ' ' + (displayRows.length === 1 ? 'entry' : 'entries');
+}
+
+/* ============================================================
+   TABLE RENDERING
+   ============================================================ */
+function renderTableLoading(){
+  const body = $('tableBody');
+  body.innerHTML = `<tr><td colspan="4"><div class="table-state"><div class="big-spin"></div>Loading auditions…</div></td></tr>`;
+}
+function renderTableError(msg){
+  const body = $('tableBody');
+  body.innerHTML = `<tr><td colspan="4"><div class="table-state"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><div>Could not load entries.</div><div style="font-size:.78rem;margin-top:6px;color:var(--text-3)">${escapeHtml(msg||'')}</div></div></td></tr>`;
+}
+function renderTableEmpty(){
+  const body = $('tableBody');
+  body.innerHTML = `<tr><td colspan="4"><div class="table-state"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><div>No auditions match the current filter.</div></div></td></tr>`;
+}
+function renderTable(){
+  const body = $('tableBody');
+  if(loading && !allRows.length){ renderTableLoading(); return; }
+  if(!displayRows.length){ renderTableEmpty(); return; }
+  body.innerHTML = displayRows.map((row, idx) => {
+    const sr = getField(row,'Sr. No') || (idx + 1);
+    const name = getField(row,'Full Name') || '—';
+    const mobile = getField(row,'Mobile No') || '—';
+    const rowId = (row.__rowIndex !== undefined) ? row.__rowIndex : idx;
+    return `
+      <tr data-row-id="${rowId}">
+        <td class="sr" data-label="Sr. No">${escapeHtml(String(sr))}</td>
+        <td class="name" data-label="Full Name">${escapeHtml(name)}</td>
+        <td class="mobile" data-label="Mobile No">${escapeHtml(mobile)}</td>
+        <td class="action" data-label="Action" style="text-align:right">
+          <button class="view-btn" data-view="${rowId}" type="button">
+            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>View</span>
+          </button>
+        </td>
+      </tr>`;
+  }).join('');
+  body.onclick = (e) => {
+    const btn = e.target.closest('[data-view]');
+    if(!btn) return;
+    const rowId = btn.dataset.view;
+    const row = displayRows.find((r, i) => String(r.__rowIndex !== undefined ? r.__rowIndex : i) === String(rowId));
+    if(!row) return;
+    openDetail(row, btn);
+  };
+}
+
+/* ============================================================
+   DETAIL VIEW
+   ============================================================ */
+function openDetail(row, triggerBtn){
+  if(triggerBtn) triggerBtn.classList.add('loading');
+  currentDetail = row;
+  const sr = getField(row,'Sr. No') || '';
+  const name = getField(row,'Full Name') || 'Unnamed';
+  const mobile = String(getField(row,'Mobile No') || '').trim();
+  const experience = getField(row,'Experience') || '';
+  const lastSession = getField(row,'Last working session') || '';
+  const interested = getField(row,'Interested In') || '';
+  const specify = getField(row,'Specify') || '';
+  const s1 = getField(row,'Social Media 1') || '';
+  const l1 = getField(row,'Link 1') || '';
+  const s2 = getField(row,'Social Media 2') || '';
+  const l2 = getField(row,'Link 2') || '';
+  const s3 = getField(row,'Social Media 3') || '';
+  const l3 = getField(row,'Link 3') || '';
+  const note = getField(row,'Note') || '';
+  const video = getField(row,'Audition Video Link') || '';
+
+  const phoneDigits = mobile.replace(/[^\d+]/g, '');
+  const telHref = phoneDigits ? 'tel:' + phoneDigits : '';
+
+  const socialLinks = [];
+  if(s1 || l1) socialLinks.push({ label: s1 || 'Link 1', href: l1 || '' });
+  if(s2 || l2) socialLinks.push({ label: s2 || 'Link 2', href: l2 || '' });
+  if(s3 || l3) socialLinks.push({ label: s3 || 'Link 3', href: l3 || '' });
+
+  const socialHtml = socialLinks.length
+    ? `<div class="social-row">${socialLinks.map(s => {
+        const href = /^https?:\/\//i.test(s.href) ? s.href : (s.href ? 'https://' + s.href : '');
+        return href
+          ? `<a class="social-chip" href="${escapeHtml(href)}" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              ${escapeHtml(s.label)}
+            </a>`
+          : `<span class="social-chip">${escapeHtml(s.label)}</span>`;
+      }).join('')}</div>`
+    : '';
+
+  const videoHtml = video
+    ? (() => {
+        const href = /^https?:\/\//i.test(video) ? video : 'https://' + video;
+        return `<a class="video-link" href="${escapeHtml(href)}" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Watch Audition Video
+        </a>`;
+      })()
+    : `<span class="val empty">Not provided</span>`;
+
+  const mobileHtml = mobile
+    ? (telHref
+        ? `<a class="call-btn" href="${escapeHtml(telHref)}">
+             <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+             ${escapeHtml(mobile)}
+           </a>`
+        : escapeHtml(mobile))
+    : `<span class="val empty">Not provided</span>`;
+
+  const card = $('detailCard');
+  card.innerHTML = `
+    <div class="detail-head">
+      <button class="detail-back" id="detailBack" aria-label="Back to list">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <h2>${escapeHtml(name)}</h2>
+      ${sr ? `<span class="sr-badge">#${escapeHtml(String(sr))}</span>` : ''}
+    </div>
+
+    <div class="detail-grid">
+      <div class="detail-item">
+        <div class="lbl"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Mobile</div>
+        <div class="val">${mobileHtml}</div>
+      </div>
+      <div class="detail-item">
+        <div class="lbl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Experience</div>
+        <div class="val ${experience ? '' : 'empty'}">${experience ? escapeHtml(experience) : 'Not provided'}</div>
+      </div>
+      <div class="detail-item">
+        <div class="lbl"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Last working session</div>
+        <div class="val ${lastSession ? '' : 'empty'}">${lastSession ? escapeHtml(lastSession) : 'Not provided'}</div>
+      </div>
+      <div class="detail-item">
+        <div class="lbl"><svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Interested In</div>
+        <div class="val ${interested ? '' : 'empty'}">${interested ? escapeHtml(interested) : 'Not provided'}</div>
+      </div>
+      ${specify ? `
+      <div class="detail-item wide">
+        <div class="lbl"><svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Specify</div>
+        <div class="val">${escapeHtml(specify)}</div>
+      </div>` : ''}
+      ${socialHtml ? `
+      <div class="detail-item wide">
+        <div class="lbl"><svg viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>Social Media</div>
+        ${socialHtml}
+      </div>` : ''}
+      <div class="detail-item note wide">
+        <div class="lbl"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>Note</div>
+        <div class="val ${note ? '' : 'empty'}">${note ? escapeHtml(note) : 'No notes'}</div>
+      </div>
+      <div class="detail-item wide">
+        <div class="lbl"><svg viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>Audition Video</div>
+        <div class="val">${videoHtml}</div>
+      </div>
+    </div>
+  `;
+
+  $('listView').classList.add('hidden');
+  $('detailView').classList.add('show');
+  window.scrollTo({ top:0, behavior:'smooth' });
+  if(triggerBtn) setTimeout(() => triggerBtn.classList.remove('loading'), 200);
+
+  $('detailBack').addEventListener('click', closeDetail);
+}
+
+function closeDetail(){
+  $('detailView').classList.remove('show');
+  $('listView').classList.remove('hidden');
+  currentDetail = null;
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+/* ============================================================
+   EVENT WIRING
+   ============================================================ */
+$('refreshBtn').addEventListener('click', async () => {
+  const btn = $('refreshBtn');
+  btn.classList.add('loading');
+  try{
+    await loadRows(true);
+    showToast('Refreshed', 'success');
+  }catch(err){
+    // loadRows already shows toast on non-silent failures
+  }finally{
+    btn.classList.remove('loading');
+  }
+});
+
+$('sortSelect').addEventListener('change', (e) => {
+  sortMode = e.target.value;
+  rebuildDisplay();
+});
+
+let searchTimer = null;
+$('searchInput').addEventListener('input', (e) => {
+  const v = e.target.value;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    searchTerm = v;
+    rebuildDisplay();
+  }, 140);
+});
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+(async function boot(){
+  renderTableLoading();
+  await loadRows(false);          // try cache, else fetch
+  startPolling();                 // background auto-refresh
+})();
+</script>
+</body>
+</html>

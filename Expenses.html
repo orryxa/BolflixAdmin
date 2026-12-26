@@ -1,0 +1,2631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bolflix · Expenses</title>
+<style>
+  /* ============================================================
+     THEME TOKENS
+     ============================================================ */
+  :root {
+    --bg: #0b0b10;
+    --bg-2: #13131a;
+    --bg-3: #1a1a23;
+    --surface: rgba(255,255,255,0.045);
+    --surface-2: rgba(255,255,255,0.08);
+    --surface-hover: rgba(255,255,255,0.06);
+    --border: rgba(255,255,255,0.10);
+    --border-strong: rgba(255,255,255,0.18);
+    --text: #f5f5f8;
+    --text-2: #b9b9c6;
+    --text-3: #7c7c8a;
+    --accent: #e50914;
+    --accent-2: #ff1f2a;
+    --accent-glow: rgba(229,9,20,0.40);
+    --gold: #ffc107;
+    --gold-2: #ffdb4d;
+    --gold-glow: rgba(255,193,7,0.35);
+    --gold-soft: rgba(255,193,7,0.14);
+    --green: #4ade80;
+    --blue: #60a5fa;
+    --red: #ff6b6b;
+    --shadow: 0 14px 44px rgba(0,0,0,0.55);
+    --shadow-sm: 0 4px 16px rgba(0,0,0,0.35);
+    --shadow-gold: 0 6px 22px rgba(255,193,7,0.28);
+    color-scheme: dark;
+  }
+  html[data-theme="light"] {
+    --bg: #f3f3f7;
+    --bg-2: #ffffff;
+    --bg-3: #ececf2;
+    --surface: rgba(0,0,0,0.035);
+    --surface-2: rgba(0,0,0,0.065);
+    --surface-hover: rgba(0,0,0,0.05);
+    --border: rgba(0,0,0,0.09);
+    --border-strong: rgba(0,0,0,0.16);
+    --text: #14141a;
+    --text-2: #4c4c58;
+    --text-3: #8a8a96;
+    --accent: #d4080f;
+    --accent-2: #e50914;
+    --accent-glow: rgba(212,8,15,0.28);
+    --gold: #b8860b;
+    --gold-2: #d4a017;
+    --gold-glow: rgba(184,134,11,0.28);
+    --gold-soft: rgba(184,134,11,0.14);
+    --green: #15803d;
+    --blue: #1d4ed8;
+    --red: #dc2626;
+    --shadow: 0 14px 44px rgba(0,0,0,0.14);
+    --shadow-sm: 0 4px 16px rgba(0,0,0,0.08);
+    --shadow-gold: 0 6px 22px rgba(184,134,11,0.22);
+    color-scheme: light;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    transition: background 0.35s, color 0.35s;
+  }
+  body { overflow-x: hidden; min-height: 100vh; }
+
+  /* ============================================================
+     TOPBAR
+     ============================================================ */
+  .topbar {
+    position: sticky; top: 0; height: 62px; padding: 0 20px;
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--border);
+    z-index: 50;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+  }
+  .back-btn, .icon-btn {
+    width: 38px; height: 38px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .back-btn:hover, .icon-btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+  .back-btn:active, .icon-btn:active { transform: scale(0.92); }
+  .back-btn svg, .icon-btn svg {
+    width: 18px; height: 18px; stroke: currentColor; fill: none;
+    stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .topbar-title { font-size: 1.05rem; font-weight: 700; flex: 1; letter-spacing: -0.3px; }
+  .topbar-title .accent {
+    background: linear-gradient(100deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    font-weight: 800;
+  }
+  .topbar-title .gold-dot {
+    display: inline-block;
+    width: 7px; height: 7px;
+    background: var(--gold);
+    border-radius: 50%;
+    margin: 0 6px 2px 8px;
+    box-shadow: 0 0 10px var(--gold-glow);
+  }
+  .sync-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 20px;
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-3);
+    white-space: nowrap;
+    transition: all 0.3s;
+  }
+  .sync-badge .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px rgba(74,222,128,0.7);
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+  .sync-badge.syncing .dot {
+    background: var(--gold);
+    box-shadow: 0 0 8px var(--gold-glow);
+  }
+  .sync-badge.error .dot {
+    background: var(--red);
+    box-shadow: 0 0 8px rgba(255,107,107,0.6);
+    animation: none;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+  /* ============================================================
+     PAGE
+     ============================================================ */
+  .page { max-width: 1240px; margin: 0 auto; padding: 20px 18px 80px; }
+
+  /* Views */
+  .view { display: none; animation: fadeIn 0.35s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ============================================================
+     ACTION BAR
+     ============================================================ */
+  .action-bar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    margin-bottom: 16px;
+  }
+  .btn {
+    padding: 11px 16px;
+    border-radius: 11px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+    transition: transform 0.15s, box-shadow 0.2s, background 0.2s, border-color 0.2s;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-2); border-color: var(--border-strong); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0) scale(0.97); }
+  .btn svg {
+    width: 16px; height: 16px; stroke: currentColor; fill: none;
+    stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #a9050d);
+    color: #fff;
+    border: none;
+    box-shadow: 0 6px 18px var(--accent-glow);
+  }
+  .btn-primary:hover { box-shadow: 0 8px 26px rgba(229,9,20,0.6); }
+  .btn[disabled] { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+  .spacer { flex: 1; }
+
+  /* ============================================================
+     SORT / FILTER DROPDOWN — FIXED VISIBILITY
+     ============================================================ */
+  .filter-combo {
+    position: relative;
+    min-width: 180px;
+  }
+  .filter-combo select {
+    width: 100%;
+    padding: 11px 36px 11px 14px;
+    border-radius: 11px;
+    border: 1.5px solid var(--border-strong);
+    background-color: var(--bg-3);       /* ✅ solid background */
+    color: var(--text);                   /* ✅ guaranteed readable text */
+    font-size: 0.86rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+  }
+  .filter-combo select:hover { background-color: var(--surface-2); }
+  .filter-combo select:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px var(--gold-glow);
+  }
+  .filter-combo select option {
+    background-color: var(--bg-3);
+    color: var(--text);
+    padding: 8px;
+  }
+  .filter-combo::after {
+    content: '';
+    position: absolute;
+    right: 13px; top: 50%;
+    width: 8px; height: 8px;
+    border-right: 2px solid var(--text);
+    border-bottom: 2px solid var(--text);
+    transform: translateY(-75%) rotate(45deg);
+    pointer-events: none;
+    opacity: 0.7;
+  }
+
+  /* ============================================================
+     SEARCH
+     ============================================================ */
+  .search-wrap { position: relative; margin-bottom: 16px; }
+  .search-wrap input {
+    width: 100%;
+    padding: 14px 44px 14px 48px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--bg-2);
+    color: var(--text);
+    font-size: 0.95rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.25s, box-shadow 0.25s;
+    box-shadow: var(--shadow-sm);
+  }
+  .search-wrap input::placeholder { color: var(--text-3); }
+  .search-wrap input:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 4px var(--gold-glow), var(--shadow-sm);
+  }
+  .search-icon {
+    position: absolute;
+    left: 16px; top: 50%; transform: translateY(-50%);
+    width: 20px; height: 20px;
+    stroke: var(--text-3); fill: none; stroke-width: 2.5;
+    stroke-linecap: round; stroke-linejoin: round;
+    pointer-events: none;
+  }
+  .search-clear {
+    position: absolute;
+    right: 10px; top: 50%; transform: translateY(-50%);
+    width: 28px; height: 28px;
+    border: none; background: transparent; color: var(--text-3);
+    border-radius: 8px; cursor: pointer;
+    display: none; align-items: center; justify-content: center;
+    transition: background 0.2s, color 0.2s;
+  }
+  .search-clear:hover { background: var(--surface-2); color: var(--gold); }
+  .search-clear svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 3; stroke-linecap: round; }
+  .search-wrap.has-value .search-clear { display: flex; }
+
+  /* ============================================================
+     TABLE
+     ============================================================ */
+  .table-wrap {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  thead { background: var(--bg-3); }
+  th {
+    padding: 14px 16px;
+    text-align: left;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1.1px;
+    color: var(--gold);
+    border-bottom: 1px solid var(--border-strong);
+    white-space: nowrap;
+  }
+  th.center, td.center { text-align: center; }
+  th.right, td.right { text-align: right; }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface-hover); }
+  tbody tr.new-row { animation: highlightNew 1.8s ease; }
+  @keyframes highlightNew {
+    0%   { background: var(--gold-soft); }
+    100% { background: transparent; }
+  }
+
+  td { padding: 14px 16px; color: var(--text-2); vertical-align: middle; }
+  td.sr { font-weight: 800; color: var(--text); }
+  td.series { color: var(--text); font-weight: 600; }
+  td.amount {
+    font-weight: 800; color: var(--gold);
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 0.95rem;
+  }
+  td.date { color: var(--text-2); font-size: 0.85rem; white-space: nowrap; font-weight: 500; }
+
+  .btn-view {
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .btn-view:hover {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #1a1a1f;
+    box-shadow: var(--shadow-gold);
+  }
+  .btn-view svg {
+    width: 13px; height: 13px; stroke: currentColor; fill: none;
+    stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  /* Empty / Loading */
+  .empty-state, .loading-state {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--text-3);
+  }
+  .empty-state svg {
+    width: 52px; height: 52px;
+    stroke: var(--text-3); fill: none; stroke-width: 1.5;
+    margin-bottom: 14px;
+    opacity: 0.55;
+  }
+  .empty-state h3 { font-size: 1rem; font-weight: 700; margin-bottom: 4px; color: var(--text-2); }
+  .empty-state p  { font-size: 0.85rem; }
+  .loader {
+    width: 38px; height: 38px;
+    border: 3px solid var(--surface-2);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 14px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ============================================================
+     FORM / DETAIL VIEW HEAD
+     ============================================================ */
+  .form-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 22px;
+    animation: fadeIn 0.4s ease;
+  }
+  .form-back {
+    width: 40px; height: 40px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 11px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .form-back:hover { background: var(--surface-2); border-color: var(--gold); color: var(--gold); }
+  .form-back:active { transform: scale(0.94); }
+  .form-back svg {
+    width: 18px; height: 18px; stroke: currentColor; fill: none;
+    stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .form-head h1 {
+    font-size: clamp(1.3rem, 4.5vw, 1.7rem);
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .form-head h1 .gold { color: var(--gold); }
+  .form-head p { font-size: 0.82rem; color: var(--text-3); margin-top: 2px; }
+
+  .form-card {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 26px 24px;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    overflow: hidden;
+    animation: fadeIn 0.5s ease 0.05s both;
+  }
+  .form-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    animation: accentMove 3s ease-in-out infinite;
+  }
+  @keyframes accentMove {
+    0%, 100% { opacity: 0.5; transform: translateX(-30%); }
+    50%      { opacity: 1;   transform: translateX(30%); }
+  }
+
+  /* ============================================================
+     FORM GRID — ALWAYS 2 COLUMNS (even mobile)
+     ============================================================ */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 16px;
+  }
+  .field { position: relative; min-width: 0; }
+  .field-full { grid-column: 1 / -1; }
+
+  .series-wrap { display: flex; gap: 8px; align-items: stretch; }
+  .series-wrap .combo { flex: 1; min-width: 0; }
+
+  .default-btn {
+    padding: 0 10px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text-2);
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    font-family: inherit;
+    min-width: 0;
+  }
+  .default-btn:hover:not(:disabled) {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: var(--gold-soft);
+  }
+  .default-btn:active:not(:disabled) { transform: scale(0.96); }
+  .default-btn.active,
+  .default-btn:disabled {
+    border-color: var(--gold);
+    color: #1a1a1f;
+    background: linear-gradient(135deg, var(--gold), var(--gold-2));
+    box-shadow: var(--shadow-gold);
+    cursor: not-allowed;
+    opacity: 1;
+  }
+  .default-btn svg {
+    width: 11px; height: 11px;
+    stroke: currentColor; fill: none; stroke-width: 2.5;
+    stroke-linecap: round; stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+
+  .field label {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--gold);
+    margin-bottom: 6px;
+    opacity: 0.92;
+  }
+
+  .input-wrap { position: relative; display: flex; align-items: center; }
+  .input-wrap input,
+  .input-wrap textarea {
+    width: 100%;
+    padding: 12px 13px;
+    font-size: 0.9rem;
+    color: var(--text);
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
+    font-family: inherit;
+    resize: vertical;
+  }
+  .input-wrap input::placeholder,
+  .input-wrap textarea::placeholder { color: var(--text-3); font-size: 0.85rem; }
+  .input-wrap input:focus,
+  .input-wrap textarea:focus {
+    border-color: var(--gold);
+    background: var(--surface-2);
+    box-shadow: 0 0 0 4px var(--gold-glow);
+  }
+  .input-wrap textarea { min-height: 80px; }
+
+  .input-wrap.amount input {
+    padding-left: 32px;
+    font-weight: 700;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 0.95rem;
+    color: var(--gold);
+  }
+  .currency-symbol {
+    position: absolute;
+    left: 12px;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--gold);
+    pointer-events: none;
+  }
+
+  /* Combobox */
+  .combo { position: relative; }
+  .combo input {
+    width: 100%;
+    padding: 12px 36px 12px 13px;
+    font-size: 0.9rem;
+    color: var(--text);
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
+    font-family: inherit;
+  }
+  .combo input::placeholder { color: var(--text-3); }
+  .combo input:focus {
+    border-color: var(--gold);
+    background: var(--surface-2);
+    box-shadow: 0 0 0 4px var(--gold-glow);
+  }
+  .combo-arrow {
+    position: absolute;
+    right: 11px; top: 50%;
+    transform: translateY(-50%);
+    width: 14px; height: 14px;
+    stroke: var(--text-3); fill: none; stroke-width: 2.5;
+    stroke-linecap: round; stroke-linejoin: round;
+    pointer-events: none;
+    transition: transform 0.25s;
+  }
+  .combo.open .combo-arrow { transform: translateY(-50%) rotate(180deg); }
+
+  .combo-list {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0; right: 0;
+    background: var(--bg-3);
+    border: 1px solid var(--border-strong);
+    border-radius: 11px;
+    box-shadow: var(--shadow);
+    max-height: 240px;
+    overflow-y: auto;
+    z-index: 60;
+    display: none;
+    padding: 6px;
+  }
+  .combo.open .combo-list { display: block; animation: dropIn 0.18s ease; }
+  @keyframes dropIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .combo-opt {
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    color: var(--text-2);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .combo-opt:hover, .combo-opt.highlighted { background: var(--surface-2); color: var(--text); }
+  .combo-opt.new { color: var(--gold); font-weight: 700; }
+  .combo-opt .badge {
+    font-size: 0.58rem;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: var(--gold-soft);
+    color: var(--gold);
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    border: 1px solid rgba(255,193,7,0.3);
+  }
+  .combo-empty { padding: 12px; font-size: 0.82rem; color: var(--text-3); text-align: center; }
+
+  /* Form actions */
+  .form-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-submit {
+    flex: 1;
+    padding: 13px;
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent), #a9050d);
+    border: none;
+    border-radius: 11px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s, box-shadow 0.25s;
+    box-shadow: 0 8px 24px var(--accent-glow);
+    font-family: inherit;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .btn-submit:hover:not(:disabled) {
+    box-shadow: 0 10px 32px rgba(229,9,20,0.6);
+    transform: translateY(-2px);
+  }
+  .btn-submit:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+  .btn-submit:disabled { opacity: 0.65; cursor: not-allowed; }
+  .btn-cancel {
+    padding: 13px 20px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--text-2);
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .btn-cancel:hover { background: var(--surface-2); color: var(--text); border-color: var(--border-strong); }
+
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2.5px solid rgba(255,255,255,0.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  .btn-submit.loading .spinner { display: block; }
+
+  /* ============================================================
+     DETAIL VIEW — 2 COLUMN GRID
+     ============================================================ */
+  .detail-card {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 22px;
+    box-shadow: var(--shadow-sm);
+    animation: fadeIn 0.5s ease;
+  }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 14px;
+  }
+  .detail-item {
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--gold);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .detail-item.full { grid-column: 1 / -1; }
+  .detail-item .lbl {
+    font-size: 0.63rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-3);
+  }
+  .detail-item .val {
+    font-size: 0.93rem;
+    font-weight: 600;
+    color: var(--text);
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  .detail-item.amount-item .val {
+    color: var(--gold);
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-weight: 800;
+    font-size: 1rem;
+  }
+
+  /* Detail action buttons */
+  .detail-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-edit, .btn-delete {
+    padding: 13px;
+    border: none;
+    border-radius: 11px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .btn-edit {
+    background: linear-gradient(135deg, var(--gold), var(--gold-2));
+    color: #1a1a1f;
+    box-shadow: var(--shadow-gold);
+  }
+  .btn-edit:hover {
+    box-shadow: 0 10px 30px rgba(255,193,7,0.55);
+    transform: translateY(-2px);
+  }
+  .btn-delete {
+    background: linear-gradient(135deg, var(--accent), #a9050d);
+    color: #fff;
+    box-shadow: 0 6px 18px var(--accent-glow);
+  }
+  .btn-delete:hover {
+    box-shadow: 0 10px 30px rgba(229,9,20,0.6);
+    transform: translateY(-2px);
+  }
+  .btn-edit:active, .btn-delete:active { transform: translateY(0) scale(0.97); }
+  .btn-edit svg, .btn-delete svg {
+    width: 15px; height: 15px;
+    stroke: currentColor; fill: none;
+    stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  /* ============================================================
+     EDIT MODAL (POPUP)
+     ============================================================ */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .modal-backdrop.show { display: flex; opacity: 1; }
+  .modal {
+    background: var(--bg-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 620px;
+    max-height: 92vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow);
+    animation: modalIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(20px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    background: var(--bg-2);
+    z-index: 5;
+    flex-shrink: 0;
+  }
+  .modal-header h2 {
+    font-size: 1.05rem;
+    font-weight: 800;
+    flex: 1;
+    letter-spacing: -0.3px;
+  }
+  .modal-header h2 .gold { color: var(--gold); }
+  .modal-close {
+    width: 32px; height: 32px;
+    border: none; background: var(--surface);
+    color: var(--text-2); border-radius: 8px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s, color 0.2s;
+  }
+  .modal-close:hover { background: var(--surface-2); color: var(--accent); }
+  .modal-close svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; }
+  .modal-body { padding: 20px; }
+
+  /* ============================================================
+     CONFIRM DIALOG
+     ============================================================ */
+  .confirm-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 300;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .confirm-overlay.show { display: flex; opacity: 1; }
+  .confirm-box {
+    background: var(--bg-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    padding: 24px;
+    max-width: 380px;
+    width: 100%;
+    box-shadow: var(--shadow);
+    text-align: center;
+    animation: modalIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .confirm-icon {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: rgba(229,9,20,0.15);
+    border: 2px solid var(--accent);
+    margin: 0 auto 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .confirm-icon svg {
+    width: 26px; height: 26px;
+    stroke: var(--accent); fill: none;
+    stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .confirm-box h3 {
+    font-size: 1.1rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  .confirm-box p {
+    font-size: 0.86rem;
+    color: var(--text-2);
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+  .confirm-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .confirm-btn {
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    border: none;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .confirm-btn.cancel {
+    background: var(--surface);
+    color: var(--text-2);
+    border: 1.5px solid var(--border);
+  }
+  .confirm-btn.cancel:hover { background: var(--surface-2); color: var(--text); }
+  .confirm-btn.confirm {
+    background: linear-gradient(135deg, var(--accent), #a9050d);
+    color: #fff;
+    box-shadow: 0 6px 18px var(--accent-glow);
+  }
+  .confirm-btn.confirm:hover { box-shadow: 0 8px 26px rgba(229,9,20,0.6); }
+  .confirm-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  /* ============================================================
+     TOAST
+     ============================================================ */
+  .toast {
+    position: fixed;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(120px);
+    background: var(--bg-3);
+    color: var(--text);
+    padding: 13px 22px;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow);
+    font-size: 0.88rem;
+    font-weight: 600;
+    z-index: 9999;
+    max-width: 90vw;
+    opacity: 0;
+    transition: transform 0.35s cubic-bezier(0.22,1,0.36,1), opacity 0.3s;
+    pointer-events: none;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  .toast.success { border-color: rgba(74,222,128,0.5); color: var(--green); }
+  .toast.error { border-color: rgba(255,107,107,0.5); color: var(--red); }
+  .toast.gold { border-color: var(--gold); color: var(--gold); }
+  .toast svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+  /* ============================================================
+     MOBILE
+     ============================================================ */
+  @media (max-width: 768px) {
+    .topbar { padding: 0 14px; height: 58px; gap: 8px; }
+    .topbar-title { font-size: 0.92rem; }
+    .sync-badge { font-size: 0.6rem; padding: 3px 7px; }
+    .page { padding: 16px 12px 70px; }
+
+    .action-bar { gap: 8px; }
+    .btn { padding: 10px 13px; font-size: 0.8rem; }
+    .filter-combo { min-width: 130px; flex: 1; }
+
+    /* Mobile table → cards */
+    .table-wrap { background: transparent; border: none; box-shadow: none; border-radius: 0; }
+    table, thead, tbody, tr, th, td { display: block; }
+    thead { display: none; }
+    tbody tr {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--gold);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      grid-template-areas:
+        "sr date action"
+        "series series amount";
+      gap: 8px 12px;
+      position: relative;
+      box-shadow: var(--shadow-sm);
+    }
+    tbody tr:hover { background: var(--bg-2); }
+    tbody tr:last-child { margin-bottom: 0; }
+    td { padding: 0; display: flex; flex-direction: column; gap: 2px; }
+    td::before {
+      content: attr(data-label);
+      font-size: 0.6rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--gold);
+      opacity: 0.85;
+    }
+    td.sr { grid-area: sr; }
+    td.sr::before { content: 'SR.'; }
+    td.sr { font-size: 0.88rem; }
+    td.date { grid-area: date; text-align: center; font-size: 0.82rem; }
+    td.date::before { content: ''; display: none; }
+    td.series {
+      grid-area: series;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 4px 0;
+      border-top: 1px dashed var(--border);
+      border-bottom: 1px dashed var(--border);
+    }
+    td.series::before { content: 'SERIES'; padding-top: 4px; }
+    td.amount { grid-area: amount; text-align: right; font-size: 1rem; font-weight: 800; }
+    td.amount::before { text-align: right; }
+    td.action { grid-area: action; align-items: flex-end; }
+    td.action::before { content: ''; display: none; }
+    td.action .btn-view { padding: 7px 11px; font-size: 0.72rem; }
+
+    /* Form grid stays 2 columns on mobile ✓ */
+    .form-grid { grid-template-columns: 1fr 1fr; gap: 12px 10px; }
+    .form-card { padding: 20px 14px; border-radius: 14px; }
+    .form-head h1 { font-size: 1.25rem; }
+    .form-head p { font-size: 0.75rem; }
+
+    .series-wrap { flex-direction: column; gap: 6px; }
+    .default-btn { padding: 9px; justify-content: center; font-size: 0.66rem; }
+
+    /* Form actions: stack */
+    .form-actions { flex-direction: column-reverse; gap: 8px; }
+    .btn-cancel { width: 100%; }
+
+    /* Detail grid stays 2 columns ✓ */
+    .detail-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .detail-card { padding: 18px 14px; }
+    .detail-item { padding: 11px 12px; }
+    .detail-item .val { font-size: 0.86rem; }
+    .detail-item.amount-item .val { font-size: 0.92rem; }
+
+    .detail-actions { gap: 8px; }
+    .btn-edit, .btn-delete { padding: 12px; font-size: 0.8rem; }
+
+    /* Modal */
+    .modal { max-height: 94vh; border-radius: 14px; }
+    .modal-body { padding: 16px; }
+    .modal-header { padding: 14px 16px; }
+  }
+
+  @media (max-width: 380px) {
+    .btn { padding: 9px 11px; font-size: 0.75rem; }
+    .topbar-title { font-size: 0.85rem; }
+    .form-grid { gap: 10px 8px; }
+    .detail-grid { gap: 8px; }
+    .detail-item { padding: 10px; }
+    .detail-item .lbl { font-size: 0.58rem; }
+    .detail-item .val { font-size: 0.82rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ AUTH GUARD ============ -->
+<script>
+(function guard() {
+  try {
+    const remRaw = localStorage.getItem('bolflix_remember');
+    const sesRaw = sessionStorage.getItem('bolflix_session');
+    let valid = false;
+    if (remRaw) {
+      const r = JSON.parse(remRaw);
+      if (r.expiresAt && Date.now() <= r.expiresAt) valid = true;
+      else localStorage.removeItem('bolflix_remember');
+    }
+    if (!valid && sesRaw) {
+      const s = JSON.parse(sesRaw);
+      if (s && s.username) valid = true;
+    }
+    if (!valid) {
+      window.location.replace('index.html');
+      document.documentElement.style.visibility = 'hidden';
+    }
+  } catch (_) { window.location.replace('index.html'); }
+})();
+</script>
+
+<!-- ============ TOPBAR ============ -->
+<div class="topbar">
+  <button class="back-btn" onclick="location.href='home.html'" aria-label="Back">
+    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+  </button>
+  <div class="topbar-title">Bol<span class="accent">flix</span><span class="gold-dot"></span>Expenses</div>
+  <span class="sync-badge" id="syncBadge" title="Data sync status">
+    <span class="dot"></span>
+    <span id="syncText">Live</span>
+  </span>
+  <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+    <svg id="iconSun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    <svg id="iconMoon" viewBox="0 0 24 24" style="display:none;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+  </button>
+</div>
+
+<div class="page">
+
+  <!-- ============ LIST VIEW ============ -->
+  <div class="view active" id="viewList">
+    <div class="action-bar">
+      <button class="btn btn-primary" id="addBtn">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Expenses
+      </button>
+      <button class="btn" id="refreshBtn">
+        <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        Refresh
+      </button>
+      <div class="spacer"></div>
+      <div class="filter-combo">
+        <select id="seriesFilter" aria-label="Filter by series">
+          <option value="">All Series</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="search-wrap" id="searchWrap">
+      <svg class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="searchInput" placeholder="Search by series, party, expense or note…" autocomplete="off">
+      <button class="search-clear" id="searchClear" aria-label="Clear search">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="table-wrap">
+      <div id="tableContent">
+        <div class="loading-state">
+          <div class="loader"></div>
+          <p>Loading expenses…</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FORM VIEW (2-column grid, always) ============ -->
+  <div class="view" id="viewForm">
+    <div class="form-head">
+      <button class="form-back" id="formBackBtn" aria-label="Back">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div>
+        <h1>Add <span class="gold">Expense</span></h1>
+        <p>All fields are optional</p>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <form id="expenseForm" autocomplete="off" novalidate>
+        <div class="form-grid">
+          <!-- Date -->
+          <div class="field">
+            <label>Date</label>
+            <div class="input-wrap">
+              <input type="date" id="dateInput">
+            </div>
+          </div>
+
+          <!-- Expenses Name -->
+          <div class="field">
+            <label>Expenses Name</label>
+            <div class="input-wrap">
+              <input type="text" id="expenseName" placeholder="e.g. Camera Rental" autocomplete="off">
+            </div>
+          </div>
+
+          <!-- Series + Default -->
+          <div class="field">
+            <label>Series Name</label>
+            <div class="series-wrap">
+              <div class="combo" id="comboSeries">
+                <input type="text" id="seriesName" placeholder="Select or type…" autocomplete="off" spellcheck="false">
+                <svg class="combo-arrow" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+                <div class="combo-list" id="seriesList"></div>
+              </div>
+              <button type="button" class="default-btn" id="defaultBtn" title="Set as default">
+                <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                Default
+              </button>
+            </div>
+          </div>
+
+          <!-- Party Name -->
+          <div class="field">
+            <label>Party Name</label>
+            <div class="input-wrap">
+              <input type="text" id="partyName" placeholder="e.g. Sharma Studios" autocomplete="off">
+            </div>
+          </div>
+
+          <!-- Amount -->
+          <div class="field">
+            <label>Amount</label>
+            <div class="input-wrap amount">
+              <span class="currency-symbol">₹</span>
+              <input type="number" id="amount" placeholder="0.00" min="0" step="0.01" inputmode="decimal">
+            </div>
+          </div>
+
+          <!-- Note (full width) -->
+          <div class="field field-full">
+            <label>Note</label>
+            <div class="input-wrap">
+              <textarea id="note" placeholder="Add any additional details…" rows="3"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-cancel" id="formCancelBtn">Cancel</button>
+          <button type="submit" class="btn-submit" id="submitBtn">
+            <span class="btn-label">Save Expense</span>
+            <span class="spinner"></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ DETAIL VIEW (2-column grid) ============ -->
+  <div class="view" id="viewDetail">
+    <div class="form-head">
+      <button class="form-back" id="detailBackBtn" aria-label="Back">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div>
+        <h1>Expense <span class="gold">Details</span></h1>
+        <p>Review, edit or delete this entry</p>
+      </div>
+    </div>
+    <div class="detail-card">
+      <div class="detail-grid" id="detailGrid"></div>
+      <div class="detail-actions">
+        <button class="btn-edit" id="editBtn">
+          <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Edit
+        </button>
+        <button class="btn-delete" id="deleteBtn">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============ EDIT MODAL ============ -->
+<div class="modal-backdrop" id="editModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Edit <span class="gold">Expense</span></h2>
+      <button class="modal-close" id="editModalClose" aria-label="Close">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="editForm" autocomplete="off" novalidate>
+        <div class="form-grid">
+          <!-- Date -->
+          <div class="field">
+            <label>Date</label>
+            <div class="input-wrap">
+              <input type="date" id="editDate">
+            </div>
+          </div>
+
+          <!-- Expenses Name -->
+          <div class="field">
+            <label>Expenses Name</label>
+            <div class="input-wrap">
+              <input type="text" id="editExpenseName" placeholder="e.g. Camera Rental" autocomplete="off">
+            </div>
+          </div>
+
+          <!-- Series + Default -->
+          <div class="field">
+            <label>Series Name</label>
+            <div class="series-wrap">
+              <div class="combo" id="editComboSeries">
+                <input type="text" id="editSeries" placeholder="Select or type…" autocomplete="off" spellcheck="false">
+                <svg class="combo-arrow" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+                <div class="combo-list" id="editSeriesList"></div>
+              </div>
+              <button type="button" class="default-btn" id="editDefaultBtn" title="Set as default">
+                <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                Default
+              </button>
+            </div>
+          </div>
+
+          <!-- Party Name -->
+          <div class="field">
+            <label>Party Name</label>
+            <div class="input-wrap">
+              <input type="text" id="editPartyName" placeholder="e.g. Sharma Studios" autocomplete="off">
+            </div>
+          </div>
+
+          <!-- Amount -->
+          <div class="field">
+            <label>Amount</label>
+            <div class="input-wrap amount">
+              <span class="currency-symbol">₹</span>
+              <input type="number" id="editAmount" placeholder="0.00" min="0" step="0.01" inputmode="decimal">
+            </div>
+          </div>
+
+          <!-- Note (full width) -->
+          <div class="field field-full">
+            <label>Note</label>
+            <div class="input-wrap">
+              <textarea id="editNote" placeholder="Add any additional details…" rows="3"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-cancel" id="editCancelBtn">Cancel</button>
+          <button type="submit" class="btn-submit" id="editSubmitBtn">
+            <span class="btn-label">Update Expense</span>
+            <span class="spinner"></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CONFIRM DIALOG ============ -->
+<div class="confirm-overlay" id="confirmDialog">
+  <div class="confirm-box">
+    <div class="confirm-icon">
+      <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+    </div>
+    <h3>Delete this expense?</h3>
+    <p>This action cannot be undone. The row will be removed from Google Sheets and Sr. No will be re-numbered automatically.</p>
+    <div class="confirm-actions">
+      <button class="confirm-btn cancel" id="confirmCancel">Cancel</button>
+      <button class="confirm-btn confirm" id="confirmDelete">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TOAST ============ -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   CONFIG
+   ============================================================ */
+const CONFIG = {
+  API_URL: 'https://script.google.com/macros/s/AKfycbxygJgP3DwWRGMdXsaboBTzrH8cLoFO7TOzIJVaYBN8gOaiEwFOmKC4_cA9a2N1ztkS/exec',
+  SPREADSHEET_ID: '1FFNxYzGh4rX8pRqNz5icEdc1ttf6lqB06L-0yzoILIg',
+  EXPENSES_SHEET: 'Expenses',
+  SOURCE_SHEET: 'Source',
+  THEME_KEY: 'bolflix_theme',
+  EXPENSES_CACHE_KEY: 'bolflix_expenses_cache_v1',
+  SERIES_CACHE_KEY: 'bolflix_series_cache_v4',
+  CACHE_TTL: 3 * 60 * 1000,          // 3 min — data still considered fresh
+  BACKGROUND_REFRESH_MS: 20 * 1000,  // 20s background refresh when visible
+  IDLE_REFRESH_MS: 60 * 1000         // 60s when hidden
+};
+
+/* ============================================================
+   AUTH GUARD (runs immediately)
+   ============================================================ */
+(function guard() {
+  try {
+    const remRaw = localStorage.getItem('bolflix_remember');
+    const sesRaw = sessionStorage.getItem('bolflix_session');
+    let valid = false;
+    if (remRaw) {
+      const r = JSON.parse(remRaw);
+      if (r.expiresAt && Date.now() <= r.expiresAt) valid = true;
+      else localStorage.removeItem('bolflix_remember');
+    }
+    if (!valid && sesRaw) {
+      const s = JSON.parse(sesRaw);
+      if (s && s.username) valid = true;
+    }
+    if (!valid) {
+      window.location.replace('index.html');
+      document.documentElement.style.visibility = 'hidden';
+    }
+  } catch (_) { window.location.replace('index.html'); }
+})();
+
+/* ============================================================
+   DOM
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+
+const viewList    = $('viewList');
+const viewForm    = $('viewForm');
+const viewDetail  = $('viewDetail');
+
+const tableContent = $('tableContent');
+const searchWrap   = $('searchWrap');
+const searchInput  = $('searchInput');
+const searchClear  = $('searchClear');
+const seriesFilter = $('seriesFilter');
+
+const form         = $('expenseForm');
+const dateInput    = $('dateInput');
+const amountInput  = $('amount');
+const combo        = $('comboSeries');
+const seriesInput  = $('seriesName');
+const seriesList   = $('seriesList');
+const defaultBtn   = $('defaultBtn');
+const expenseName  = $('expenseName');
+const partyName    = $('partyName');
+const noteInput    = $('note');
+const submitBtn    = $('submitBtn');
+
+const detailGrid   = $('detailGrid');
+const editBtn      = $('editBtn');
+const deleteBtn    = $('deleteBtn');
+
+const editModal    = $('editModal');
+const editForm     = $('editForm');
+const editDate     = $('editDate');
+const editExpense  = $('editExpenseName');
+const editParty    = $('editPartyName');
+const editAmount   = $('editAmount');
+const editNote     = $('editNote');
+const editSubmitBtn = $('editSubmitBtn');
+
+/* Edit modal — combobox + default button */
+const editCombo      = $('editComboSeries');
+const editSeries     = $('editSeries');
+const editSeriesList = $('editSeriesList');
+const editDefaultBtn = $('editDefaultBtn');
+
+const confirmDialog = $('confirmDialog');
+const confirmCancel = $('confirmCancel');
+const confirmDelete = $('confirmDelete');
+
+const syncBadge    = $('syncBadge');
+const syncText     = $('syncText');
+const toast        = $('toast');
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let expenses = [];
+let seriesOptions = [];
+let defaultSeriesName = '';
+let highlightedIndex = -1;
+let isDefaultSelected = false;
+let currentView = 'list';
+let newRecordSr = null;
+
+let currentDetailItem = null;
+let currentEditItem = null;
+
+let editHighlightedIndex = -1;
+let editDefaultSelected = false;
+
+let backgroundTimer = null;
+let lastFetchHash = '';
+
+/* ============================================================
+   THEME
+   ============================================================ */
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  const isDark = theme === 'dark';
+  $('iconSun').style.display  = isDark ? 'none' : 'block';
+  $('iconMoon').style.display = isDark ? 'block' : 'none';
+  try { localStorage.setItem(CONFIG.THEME_KEY, theme); } catch (_) {}
+}
+(function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem(CONFIG.THEME_KEY); } catch (_) {}
+  applyTheme(saved === 'dark' || saved === 'light'
+    ? saved
+    : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+})();
+$('themeBtn').addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+});
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+  let saved = null;
+  try { saved = localStorage.getItem(CONFIG.THEME_KEY); } catch (_) {}
+  if (!saved) applyTheme(e.matches ? 'dark' : 'light');
+});
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+let toastTimer;
+function showToast(msg, type = 'success') {
+  clearTimeout(toastTimer);
+  const icon = type === 'error'
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  toast.innerHTML = icon + '<span>' + msg + '</span>';
+  toast.className = 'toast show ' + type;
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 3500);
+}
+
+/* ============================================================
+   SYNC BADGE
+   ============================================================ */
+function setSyncState(state, text) {
+  syncBadge.classList.remove('syncing', 'error');
+  if (state === 'syncing') syncBadge.classList.add('syncing');
+  else if (state === 'error') syncBadge.classList.add('error');
+  syncText.textContent = text;
+}
+
+/* ============================================================
+   VIEW SWITCHER
+   ============================================================ */
+function switchView(name) {
+  currentView = name;
+  viewList.classList.toggle('active', name === 'list');
+  viewForm.classList.toggle('active', name === 'form');
+  viewDetail.classList.toggle('active', name === 'detail');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('formBackBtn').addEventListener('click', () => switchView('list'));
+$('formCancelBtn').addEventListener('click', () => switchView('list'));
+$('detailBackBtn').addEventListener('click', () => switchView('list'));
+
+/* ============================================================
+   DATE HELPERS
+   ============================================================ */
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function formatDateDDMMMYY(dateStr) {
+  if (!dateStr) return '';
+  const iso = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) {
+    const [, y, mo, d] = iso;
+    return `${d}-${MONTHS[parseInt(mo, 10) - 1]}-${y.slice(2)}`;
+  }
+  if (/^\d{2}-[A-Za-z]{3}-\d{2}$/.test(dateStr)) return dateStr;
+  const d = new Date(dateStr);
+  if (!isNaN(d)) {
+    return `${String(d.getDate()).padStart(2,'0')}-${MONTHS[d.getMonth()]}-${String(d.getFullYear()).slice(2)}`;
+  }
+  return '';
+}
+function toISOForInput(dateStr) {
+  if (!dateStr) return '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(dateStr)) return dateStr.slice(0, 10);
+  const m = String(dateStr).trim().match(/^(\d{2})-([A-Za-z]{3})-(\d{2})$/);
+  if (m) {
+    const monIdx = MONTHS.findIndex(x => x.toLowerCase() === m[2].toLowerCase());
+    if (monIdx >= 0) return `20${m[3]}-${String(monIdx + 1).padStart(2,'0')}-${m[1]}`;
+  }
+  const d = new Date(dateStr);
+  if (!isNaN(d)) return d.toISOString().slice(0, 10);
+  return '';
+}
+function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+function formatAmount(n) {
+  const num = Number(n) || 0;
+  return '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/* ============================================================
+   SMART CACHE — expenses
+   ============================================================ */
+function getCachedExpenses() {
+  try {
+    const raw = localStorage.getItem(CONFIG.EXPENSES_CACHE_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (!p.ts || !Array.isArray(p.data)) return null;
+    return p;
+  } catch (_) { return null; }
+}
+function setCachedExpenses(data) {
+  try {
+    localStorage.setItem(CONFIG.EXPENSES_CACHE_KEY, JSON.stringify({
+      ts: Date.now(), data
+    }));
+  } catch (_) {}
+}
+function hashData(data) {
+  try { return JSON.stringify(data); } catch (_) { return ''; }
+}
+
+/* ============================================================
+   FETCH EXPENSES
+   ============================================================ */
+async function fetchExpenses(opts = {}) {
+  const { silent = false, force = false } = opts;
+
+  if (!force) {
+    const cached = getCachedExpenses();
+    if (cached && Date.now() - cached.ts < CONFIG.CACHE_TTL) {
+      expenses = cached.data;
+      renderTable();
+      if (silent !== 'skip-bg') silentRefreshExpenses();
+      return;
+    }
+  }
+
+  if (!silent) {
+    setSyncState('syncing', 'Syncing');
+    if (!expenses.length) {
+      tableContent.innerHTML = '<div class="loading-state"><div class="loader"></div><p>Loading expenses…</p></div>';
+    }
+  }
+
+  try {
+    const url = `${CONFIG.API_URL}?spreadsheetId=${encodeURIComponent(CONFIG.SPREADSHEET_ID)}&sheetName=${encodeURIComponent(CONFIG.EXPENSES_SHEET)}&t=${Date.now()}`;
+    const res = await fetch(url, { cache: 'no-store' });
+    const json = await res.json();
+    if (json.status === 'success' && Array.isArray(json.data)) {
+      const normalized = normalizeExpenses(json.data).reverse();
+      const newHash = hashData(normalized);
+      const changed = newHash !== lastFetchHash;
+
+      expenses = normalized;
+      setCachedExpenses(expenses);
+      lastFetchHash = newHash;
+
+      if (changed) renderTable();
+      setSyncState('ok', 'Live');
+    } else {
+      throw new Error(json.message || 'Bad response');
+    }
+  } catch (err) {
+    if (!silent) {
+      const cached = getCachedExpenses();
+      if (cached) {
+        expenses = cached.data;
+        renderTable();
+        setSyncState('error', 'Offline');
+        showToast('Using cached data — server unreachable', 'gold');
+      } else {
+        tableContent.innerHTML = `<div class="empty-state">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <h3>Could not load expenses</h3>
+          <p>${escapeHtml(err.message)}</p>
+        </div>`;
+        setSyncState('error', 'Error');
+      }
+    }
+  }
+}
+
+async function silentRefreshExpenses() {
+  try {
+    const url = `${CONFIG.API_URL}?spreadsheetId=${encodeURIComponent(CONFIG.SPREADSHEET_ID)}&sheetName=${encodeURIComponent(CONFIG.EXPENSES_SHEET)}&t=${Date.now()}`;
+    const res = await fetch(url, { cache: 'no-store' });
+    const json = await res.json();
+    if (json.status === 'success' && Array.isArray(json.data)) {
+      const normalized = normalizeExpenses(json.data).reverse();
+      const newHash = hashData(normalized);
+      if (newHash !== lastFetchHash) {
+        expenses = normalized;
+        setCachedExpenses(expenses);
+        lastFetchHash = newHash;
+        renderTable();
+        setSyncState('ok', 'Updated');
+        setTimeout(() => setSyncState('ok', 'Live'), 2000);
+      }
+    }
+  } catch (_) { /* silent */ }
+}
+
+function normalizeExpenses(rows) {
+  return rows.map((row, i) => {
+    const find = (names) => {
+      const key = Object.keys(row).find(k =>
+        names.some(n => k.toString().trim().toLowerCase().replace(/[\s._-]/g, '') === n.toLowerCase().replace(/[\s._-]/g, ''))
+      );
+      return key ? row[key] : '';
+    };
+    return {
+      rowIndex: i + 2,
+      sr: find(['Sr. No', 'Sr No', 'SrNo', 'S.No', 'Serial No']) || (i + 1),
+      date: formatDateDDMMMYY(find(['Date', 'Entry Date'])) || '—',
+      series: String(find(['Series Name', 'Series', 'SeriesName']) || '').trim(),
+      expenseName: String(find(['Expenses Name', 'Expense Name', 'ExpensesName']) || '').trim(),
+      party: String(find(['Party Name', 'Party', 'PartyName']) || '').trim(),
+      amount: find(['Amount', 'Amt']) || 0,
+      note: String(find(['Note', 'Notes', 'Remark', 'Remarks']) || '').trim()
+    };
+  });
+}
+
+/* ============================================================
+   RENDER TABLE
+   ============================================================ */
+function renderTable() {
+  const q = searchInput.value.trim().toLowerCase();
+  const filterVal = seriesFilter.value;
+
+  let list = expenses.slice();
+  if (filterVal) list = list.filter(e => e.series === filterVal);
+  if (q) {
+    list = list.filter(e =>
+      e.series.toLowerCase().includes(q) ||
+      e.party.toLowerCase().includes(q) ||
+      e.expenseName.toLowerCase().includes(q) ||
+      e.note.toLowerCase().includes(q)
+    );
+  }
+
+  if (!list.length) {
+    tableContent.innerHTML = `<div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/>
+        <line x1="16" y1="17" x2="8" y2="17"/>
+      </svg>
+      <h3>${q ? 'No matching expenses' : 'No expenses yet'}</h3>
+      <p>${q ? 'Try a different search term' : 'Click "Add Expenses" to create your first entry'}</p>
+    </div>`;
+    return;
+  }
+
+  const rows = list.map(e => {
+    const isNew = newRecordSr !== null && String(e.sr) === String(newRecordSr);
+    return `
+      <tr data-row="${e.rowIndex}" class="${isNew ? 'new-row' : ''}">
+        <td class="sr" data-label="Sr. No">${escapeHtml(e.sr)}</td>
+        <td class="date" data-label="Date">${escapeHtml(e.date)}</td>
+        <td class="series" data-label="Series">${escapeHtml(e.series || '—')}</td>
+        <td class="amount right" data-label="Amount">${formatAmount(e.amount)}</td>
+        <td class="action center" data-label="Action">
+          <button class="btn-view" data-row="${e.rowIndex}">
+            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            View
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  tableContent.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Sr. No</th>
+          <th>Date</th>
+          <th>Series Name</th>
+          <th class="right">Amount</th>
+          <th class="center">Action</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+
+  if (newRecordSr !== null) setTimeout(() => { newRecordSr = null; }, 2200);
+
+  tableContent.querySelectorAll('.btn-view').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const rowIndex = Number(btn.dataset.row);
+      const item = expenses.find(x => x.rowIndex === rowIndex);
+      if (item) openDetail(item);
+    });
+  });
+}
+
+/* ============================================================
+   DETAIL VIEW
+   ============================================================ */
+function openDetail(item) {
+  currentDetailItem = item;
+  detailGrid.innerHTML = `
+    <div class="detail-item">
+      <span class="lbl">Date</span>
+      <span class="val">${escapeHtml(item.date || '—')}</span>
+    </div>
+    <div class="detail-item">
+      <span class="lbl">Expenses Name</span>
+      <span class="val">${escapeHtml(item.expenseName || '—')}</span>
+    </div>
+    <div class="detail-item">
+      <span class="lbl">Series Name</span>
+      <span class="val">${escapeHtml(item.series || '—')}</span>
+    </div>
+    <div class="detail-item">
+      <span class="lbl">Party Name</span>
+      <span class="val">${escapeHtml(item.party || '—')}</span>
+    </div>
+    <div class="detail-item">
+      <span class="lbl">Sr. No</span>
+      <span class="val">${escapeHtml(item.sr || '—')}</span>
+    </div>
+    <div class="detail-item amount-item">
+      <span class="lbl">Amount</span>
+      <span class="val">${formatAmount(item.amount)}</span>
+    </div>
+    <div class="detail-item full">
+      <span class="lbl">Note</span>
+      <span class="val">${escapeHtml(item.note || '—')}</span>
+    </div>
+  `;
+  switchView('detail');
+}
+
+/* ============================================================
+   EDIT MODAL — open / close
+   ============================================================ */
+function openEditModal(item) {
+  currentEditItem = item;
+  editDate.value = toISOForInput(item.date) || todayISO();
+  editExpense.value = item.expenseName || '';
+  editSeries.value = item.series || '';
+  editParty.value = item.party || '';
+  editAmount.value = (item.amount !== '' && item.amount !== undefined && item.amount !== null) ? item.amount : '';
+  editNote.value = item.note || '';
+
+  refreshEditDefaultButtonState();
+
+  editModal.classList.add('show');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => editDate.focus(), 250);
+}
+
+function closeEditModal() {
+  editModal.classList.remove('show');
+  document.body.style.overflow = '';
+  currentEditItem = null;
+  editDefaultSelected = false;
+  editDefaultBtn.classList.remove('active');
+  editDefaultBtn.disabled = false;
+  closeEditCombo();
+}
+
+$('editModalClose').addEventListener('click', closeEditModal);
+$('editCancelBtn').addEventListener('click', closeEditModal);
+editModal.addEventListener('click', (e) => {
+  if (e.target === editModal) closeEditModal();
+});
+
+editBtn.addEventListener('click', () => {
+  if (currentDetailItem) openEditModal(currentDetailItem);
+});
+
+/* ============================================================
+   EDIT FORM SUBMIT
+   ============================================================ */
+editForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!currentEditItem) return;
+
+  const rowIndex = currentEditItem.rowIndex;
+  const isoDate = editDate.value;
+  const newSeries = editSeries.value.trim();
+
+  setEditLoading(true);
+  setSyncState('syncing', 'Saving');
+
+  try {
+    const fd = new FormData();
+    fd.append('action', 'update');
+    fd.append('spreadsheetId', CONFIG.SPREADSHEET_ID);
+    fd.append('sheetName', CONFIG.EXPENSES_SHEET);
+    fd.append('rowIndex', rowIndex);
+    fd.append('Date', isoDate ? formatDateDDMMMYY(isoDate) : '');
+    fd.append('Expenses Name', editExpense.value.trim());
+    fd.append('Series Name', newSeries);
+    fd.append('Party Name', editParty.value.trim());
+    fd.append('Amount', editAmount.value.trim());
+    fd.append('Note', editNote.value.trim());
+
+    const res = await fetch(CONFIG.API_URL, { method: 'POST', body: fd });
+    const json = await res.json();
+    if (json.status !== 'success') throw new Error(json.message || 'Update failed');
+
+    // Save new series to Source sheet if not known
+    const known = seriesOptions.some(o => o.name.toLowerCase() === newSeries.toLowerCase());
+    if (newSeries && !known) {
+      if (editDefaultSelected) {
+        const freshRows = await fetchSourceWithRowIndex();
+        await Promise.all(
+          freshRows.filter(o => o.isDefault).map(o => updateSeriesRow(o.rowIndex, o.name, false))
+        );
+      }
+      await insertSeriesRow(newSeries, editDefaultSelected);
+    }
+
+    showToast('Expense updated successfully', 'success');
+    closeEditModal();
+
+    await Promise.all([
+      fetchExpenses({ force: true, silent: true }),
+      loadSeries(true)
+    ]);
+    setSyncState('ok', 'Updated');
+    setTimeout(() => setSyncState('ok', 'Live'), 2000);
+
+    const refreshed = expenses.find(x => x.rowIndex === rowIndex);
+    if (refreshed) openDetail(refreshed);
+    else switchView('list');
+  } catch (err) {
+    showToast('Update failed: ' + err.message, 'error');
+    setSyncState('error', 'Error');
+  } finally {
+    setEditLoading(false);
+  }
+});
+
+function setEditLoading(on) {
+  editSubmitBtn.classList.toggle('loading', on);
+  editSubmitBtn.disabled = on;
+}
+
+/* ============================================================
+   DELETE
+   ============================================================ */
+let pendingDeleteItem = null;
+
+deleteBtn.addEventListener('click', () => {
+  if (!currentDetailItem) return;
+  pendingDeleteItem = currentDetailItem;
+  confirmDialog.classList.add('show');
+});
+
+confirmCancel.addEventListener('click', () => {
+  confirmDialog.classList.remove('show');
+  pendingDeleteItem = null;
+});
+confirmDialog.addEventListener('click', (e) => {
+  if (e.target === confirmDialog) {
+    confirmDialog.classList.remove('show');
+    pendingDeleteItem = null;
+  }
+});
+
+confirmDelete.addEventListener('click', async () => {
+  if (!pendingDeleteItem) return;
+  const rowIndex = pendingDeleteItem.rowIndex;
+
+  confirmDelete.disabled = true;
+  confirmDelete.textContent = 'Deleting…';
+  setSyncState('syncing', 'Deleting');
+
+  try {
+    const fd = new FormData();
+    fd.append('action', 'delete');
+    fd.append('spreadsheetId', CONFIG.SPREADSHEET_ID);
+    fd.append('sheetName', CONFIG.EXPENSES_SHEET);
+    fd.append('rowIndex', rowIndex);
+
+    const res = await fetch(CONFIG.API_URL, { method: 'POST', body: fd });
+    const json = await res.json();
+    if (json.status !== 'success') throw new Error(json.message || 'Delete failed');
+
+    showToast('Expense deleted · Sr. No reset', 'success');
+
+    confirmDialog.classList.remove('show');
+    pendingDeleteItem = null;
+    currentDetailItem = null;
+
+    await fetchExpenses({ force: true, silent: true });
+    setSyncState('ok', 'Updated');
+    setTimeout(() => setSyncState('ok', 'Live'), 2000);
+    switchView('list');
+  } catch (err) {
+    showToast('Delete failed: ' + err.message, 'error');
+    setSyncState('error', 'Error');
+  } finally {
+    confirmDelete.disabled = false;
+    confirmDelete.textContent = 'Delete';
+  }
+});
+
+/* ============================================================
+   SERIES — load / normalize / apply
+   ============================================================ */
+async function loadSeries(force = false) {
+  if (!force) {
+    try {
+      const raw = localStorage.getItem(CONFIG.SERIES_CACHE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p.ts && Date.now() - p.ts < CONFIG.CACHE_TTL && Array.isArray(p.data)) {
+          seriesOptions = p.data;
+          applySeriesState();
+          return;
+        }
+      }
+    } catch (_) {}
+  }
+
+  try {
+    const url = `${CONFIG.API_URL}?spreadsheetId=${encodeURIComponent(CONFIG.SPREADSHEET_ID)}&sheetName=${encodeURIComponent(CONFIG.SOURCE_SHEET)}&t=${Date.now()}`;
+    const res = await fetch(url, { cache: 'no-store' });
+    const json = await res.json();
+    if (json.status !== 'success' || !Array.isArray(json.data)) throw new Error('Bad response');
+
+    seriesOptions = normalizeSeries(json.data);
+    try {
+      localStorage.setItem(CONFIG.SERIES_CACHE_KEY, JSON.stringify({
+        ts: Date.now(), data: seriesOptions
+      }));
+    } catch (_) {}
+    applySeriesState();
+  } catch (err) {
+    console.warn('loadSeries failed:', err);
+  }
+}
+
+function normalizeSeries(rows) {
+  const arr = [];
+  rows.forEach((row, i) => {
+    const nameKey = Object.keys(row).find(k =>
+      k.toString().trim().toLowerCase().replace(/[\s._-]/g, '') === 'seriesname'
+    );
+    const defKey = Object.keys(row).find(k =>
+      k.toString().trim().toLowerCase().replace(/[\s._-]/g, '') === 'default'
+    );
+    const name = nameKey ? String(row[nameKey] || '').trim() : '';
+    if (!name) return;
+    const isDef = defKey
+      ? String(row[defKey] || '').trim().toLowerCase() === 'default'
+      : false;
+    arr.push({ name, isDefault: isDef, rowIndex: i + 2 });
+  });
+  return arr;
+}
+
+function sortForDisplay(list) {
+  return list.slice().sort((a, b) => {
+    if (a.isDefault && !b.isDefault) return -1;
+    if (!a.isDefault && b.isDefault) return 1;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+function applySeriesState() {
+  const def = seriesOptions.find(o => o.isDefault);
+  defaultSeriesName = def ? def.name : '';
+
+  const display = sortForDisplay(seriesOptions);
+  const current = seriesFilter.value;
+  seriesFilter.innerHTML = '<option value="">All Series</option>' +
+    display.map(o =>
+      `<option value="${escapeHtml(o.name)}">${escapeHtml(o.name)}${o.isDefault ? ' ⭐' : ''}</option>`
+    ).join('');
+  if (seriesOptions.some(o => o.name === current)) seriesFilter.value = current;
+
+  if (currentView === 'form' && !seriesInput.value && defaultSeriesName) {
+    seriesInput.value = defaultSeriesName;
+  }
+
+  refreshDefaultButtonState();
+  refreshEditDefaultButtonState();
+  renderTable();
+}
+
+/* ============================================================
+   ADD FORM — Default button state
+   ============================================================ */
+function refreshDefaultButtonState() {
+  const name = seriesInput.value.trim();
+  if (!name) {
+    defaultBtn.disabled = false;
+    defaultBtn.classList.remove('active');
+    isDefaultSelected = false;
+    defaultBtn.title = 'Set as default';
+    return;
+  }
+  const match = seriesOptions.find(o => o.name.toLowerCase() === name.toLowerCase());
+  if (match && match.isDefault) {
+    defaultBtn.disabled = true;
+    defaultBtn.classList.add('active');
+    isDefaultSelected = true;
+    defaultBtn.title = 'Already the default series';
+  } else {
+    defaultBtn.disabled = false;
+    defaultBtn.classList.remove('active');
+    isDefaultSelected = false;
+    defaultBtn.title = 'Set as default';
+  }
+}
+
+/* ============================================================
+   ADD FORM — COMBOBOX
+   ============================================================ */
+function renderSeriesList(filter = '') {
+  const q = filter.trim().toLowerCase();
+  const display = sortForDisplay(seriesOptions);
+  const filtered = display.filter(o => o.name.toLowerCase().includes(q));
+  const exactMatch = seriesOptions.some(o => o.name.toLowerCase() === q);
+
+  let html = filtered.map(o => `
+    <div class="combo-opt" data-name="${escapeHtml(o.name)}">
+      <span>${escapeHtml(o.name)}</span>
+      ${o.isDefault ? '<span class="badge">Default</span>' : ''}
+    </div>
+  `).join('');
+
+  if (q && !exactMatch) {
+    html += `<div class="combo-opt new" data-new="true" data-name="${escapeHtml(filter.trim())}">
+      <span>➕ Create "${escapeHtml(filter.trim())}"</span>
+    </div>`;
+  }
+  if (!html) html = '<div class="combo-empty">No series found — type to create one</div>';
+
+  seriesList.innerHTML = html;
+  highlightedIndex = -1;
+
+  seriesList.querySelectorAll('.combo-opt').forEach(el => {
+    el.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      const name = el.dataset.name;
+      if (!name) return;
+      selectSeries(name, el.dataset.new === 'true');
+    });
+  });
+}
+
+function selectSeries(name, isNew = false) {
+  seriesInput.value = name;
+  closeCombo();
+  if (isNew) seriesOptions.push({ name, isDefault: false, rowIndex: 0 });
+  refreshDefaultButtonState();
+}
+
+function openCombo() { combo.classList.add('open'); renderSeriesList(seriesInput.value); }
+function closeCombo() { combo.classList.remove('open'); highlightedIndex = -1; }
+
+seriesInput.addEventListener('focus', openCombo);
+seriesInput.addEventListener('input', () => {
+  openCombo();
+  renderSeriesList(seriesInput.value);
+  refreshDefaultButtonState();
+});
+
+seriesInput.addEventListener('keydown', (e) => {
+  const items = seriesList.querySelectorAll('.combo-opt');
+  if (!combo.classList.contains('open')) {
+    if (e.key === 'ArrowDown') { openCombo(); e.preventDefault(); }
+    return;
+  }
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    highlightedIndex = Math.min(highlightedIndex + 1, items.length - 1);
+    updateHighlight(items);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    highlightedIndex = Math.max(highlightedIndex - 1, 0);
+    updateHighlight(items);
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (highlightedIndex >= 0 && items[highlightedIndex]) {
+      items[highlightedIndex].dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    } else closeCombo();
+  } else if (e.key === 'Escape') closeCombo();
+});
+
+function updateHighlight(items) {
+  items.forEach((el, i) => el.classList.toggle('highlighted', i === highlightedIndex));
+  if (items[highlightedIndex]) items[highlightedIndex].scrollIntoView({ block: 'nearest' });
+}
+
+document.addEventListener('click', (e) => { if (!combo.contains(e.target)) closeCombo(); });
+
+/* ============================================================
+   ADD FORM — DEFAULT BUTTON handler
+   ============================================================ */
+defaultBtn.addEventListener('click', async () => {
+  const name = seriesInput.value.trim();
+  if (!name) { showToast('Enter a series name first', 'error'); seriesInput.focus(); return; }
+  if (isDefaultSelected) { showToast(`"${name}" is already the default`, 'gold'); return; }
+
+  defaultBtn.disabled = true;
+  const originalHTML = defaultBtn.innerHTML;
+  defaultBtn.innerHTML = '<span style="font-size:0.7rem;">…</span>';
+
+  try {
+    const freshRows = await fetchSourceWithRowIndex();
+
+    const rowsWithDefault = freshRows.filter(o => o.isDefault);
+    for (const row of rowsWithDefault) {
+      await updateSeriesRow(row.rowIndex, row.name, false);
+    }
+
+    let verified = await fetchSourceWithRowIndex();
+    let stillDefault = verified.filter(o => o.isDefault);
+    if (stillDefault.length) {
+      for (const row of stillDefault) await updateSeriesRow(row.rowIndex, row.name, false);
+      verified = await fetchSourceWithRowIndex();
+    }
+
+    const target = verified.find(o => o.name.toLowerCase() === name.toLowerCase());
+    let ok;
+    if (target) ok = await updateSeriesRow(target.rowIndex, name, true);
+    else ok = await insertSeriesRow(name, true);
+    if (!ok) throw new Error('Failed to set default');
+
+    await loadSeries(true);
+    const nowDefault = seriesOptions.find(o => o.isDefault);
+    defaultSeriesName = nowDefault ? nowDefault.name : name;
+    isDefaultSelected = !!(nowDefault && nowDefault.name.toLowerCase() === name.toLowerCase());
+
+    showToast(`"${name}" is now the default series`, 'gold');
+    renderSeriesList(seriesInput.value);
+  } catch (err) {
+    showToast('Failed: ' + err.message, 'error');
+    await loadSeries(true);
+  } finally {
+    defaultBtn.innerHTML = originalHTML;
+    refreshDefaultButtonState();
+  }
+});
+
+/* ============================================================
+   EDIT FORM — COMBOBOX (mirror of Add form)
+   ============================================================ */
+function renderEditSeriesList(filter = '') {
+  const q = filter.trim().toLowerCase();
+  const display = sortForDisplay(seriesOptions);
+  const filtered = display.filter(o => o.name.toLowerCase().includes(q));
+  const exactMatch = seriesOptions.some(o => o.name.toLowerCase() === q);
+
+  let html = filtered.map(o => `
+    <div class="combo-opt" data-name="${escapeHtml(o.name)}">
+      <span>${escapeHtml(o.name)}</span>
+      ${o.isDefault ? '<span class="badge">Default</span>' : ''}
+    </div>
+  `).join('');
+
+  if (q && !exactMatch) {
+    html += `<div class="combo-opt new" data-new="true" data-name="${escapeHtml(filter.trim())}">
+      <span>➕ Create "${escapeHtml(filter.trim())}"</span>
+    </div>`;
+  }
+  if (!html) html = '<div class="combo-empty">No series found — type to create one</div>';
+
+  editSeriesList.innerHTML = html;
+  editHighlightedIndex = -1;
+
+  editSeriesList.querySelectorAll('.combo-opt').forEach(el => {
+    el.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      const name = el.dataset.name;
+      if (!name) return;
+      selectEditSeries(name, el.dataset.new === 'true');
+    });
+  });
+}
+
+function selectEditSeries(name, isNew = false) {
+  editSeries.value = name;
+  closeEditCombo();
+  if (isNew) seriesOptions.push({ name, isDefault: false, rowIndex: 0 });
+  refreshEditDefaultButtonState();
+}
+
+function openEditCombo() {
+  editCombo.classList.add('open');
+  renderEditSeriesList(editSeries.value);
+}
+function closeEditCombo() {
+  editCombo.classList.remove('open');
+  editHighlightedIndex = -1;
+}
+
+function refreshEditDefaultButtonState() {
+  const name = editSeries.value.trim();
+  if (!name) {
+    editDefaultBtn.disabled = false;
+    editDefaultBtn.classList.remove('active');
+    editDefaultSelected = false;
+    editDefaultBtn.title = 'Set as default';
+    return;
+  }
+  const match = seriesOptions.find(o => o.name.toLowerCase() === name.toLowerCase());
+  if (match && match.isDefault) {
+    editDefaultBtn.disabled = true;
+    editDefaultBtn.classList.add('active');
+    editDefaultSelected = true;
+    editDefaultBtn.title = 'Already the default series';
+  } else {
+    editDefaultBtn.disabled = false;
+    editDefaultBtn.classList.remove('active');
+    editDefaultSelected = false;
+    editDefaultBtn.title = 'Set as default';
+  }
+}
+
+editSeries.addEventListener('focus', openEditCombo);
+editSeries.addEventListener('input', () => {
+  openEditCombo();
+  renderEditSeriesList(editSeries.value);
+  refreshEditDefaultButtonState();
+});
+
+editSeries.addEventListener('keydown', (e) => {
+  const items = editSeriesList.querySelectorAll('.combo-opt');
+  if (!editCombo.classList.contains('open')) {
+    if (e.key === 'ArrowDown') { openEditCombo(); e.preventDefault(); }
+    return;
+  }
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    editHighlightedIndex = Math.min(editHighlightedIndex + 1, items.length - 1);
+    items.forEach((el, i) => el.classList.toggle('highlighted', i === editHighlightedIndex));
+    if (items[editHighlightedIndex]) items[editHighlightedIndex].scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    editHighlightedIndex = Math.max(editHighlightedIndex - 1, 0);
+    items.forEach((el, i) => el.classList.toggle('highlighted', i === editHighlightedIndex));
+    if (items[editHighlightedIndex]) items[editHighlightedIndex].scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (editHighlightedIndex >= 0 && items[editHighlightedIndex]) {
+      items[editHighlightedIndex].dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    } else closeEditCombo();
+  } else if (e.key === 'Escape') closeEditCombo();
+});
+
+document.addEventListener('click', (e) => {
+  if (!editCombo.contains(e.target)) closeEditCombo();
+});
+
+/* ============================================================
+   EDIT FORM — DEFAULT BUTTON handler
+   ============================================================ */
+editDefaultBtn.addEventListener('click', async () => {
+  const name = editSeries.value.trim();
+  if (!name) { showToast('Enter a series name first', 'error'); editSeries.focus(); return; }
+  if (editDefaultSelected) { showToast(`"${name}" is already the default`, 'gold'); return; }
+
+  editDefaultBtn.disabled = true;
+  const originalHTML = editDefaultBtn.innerHTML;
+  editDefaultBtn.innerHTML = '<span style="font-size:0.7rem;">…</span>';
+
+  try {
+    const freshRows = await fetchSourceWithRowIndex();
+
+    const rowsWithDefault = freshRows.filter(o => o.isDefault);
+    for (const row of rowsWithDefault) {
+      await updateSeriesRow(row.rowIndex, row.name, false);
+    }
+
+    let verified = await fetchSourceWithRowIndex();
+    let stillDefault = verified.filter(o => o.isDefault);
+    if (stillDefault.length) {
+      for (const row of stillDefault) await updateSeriesRow(row.rowIndex, row.name, false);
+      verified = await fetchSourceWithRowIndex();
+    }
+
+    const target = verified.find(o => o.name.toLowerCase() === name.toLowerCase());
+    let ok;
+    if (target) ok = await updateSeriesRow(target.rowIndex, name, true);
+    else ok = await insertSeriesRow(name, true);
+    if (!ok) throw new Error('Failed to set default');
+
+    await loadSeries(true);
+    const nowDefault = seriesOptions.find(o => o.isDefault);
+    defaultSeriesName = nowDefault ? nowDefault.name : name;
+    editDefaultSelected = !!(nowDefault && nowDefault.name.toLowerCase() === name.toLowerCase());
+
+    showToast(`"${name}" is now the default series`, 'gold');
+    renderEditSeriesList(editSeries.value);
+  } catch (err) {
+    showToast('Failed: ' + err.message, 'error');
+    await loadSeries(true);
+  } finally {
+    editDefaultBtn.innerHTML = originalHTML;
+    refreshEditDefaultButtonState();
+  }
+});
+
+/* ============================================================
+   SOURCE SHEET — server helpers
+   ============================================================ */
+async function fetchSourceWithRowIndex() {
+  const url = `${CONFIG.API_URL}?spreadsheetId=${encodeURIComponent(CONFIG.SPREADSHEET_ID)}&sheetName=${encodeURIComponent(CONFIG.SOURCE_SHEET)}&t=${Date.now()}`;
+  const res = await fetch(url, { cache: 'no-store' });
+  const json = await res.json();
+  if (json.status !== 'success' || !Array.isArray(json.data)) {
+    throw new Error(json.message || 'Bad response');
+  }
+  return normalizeSeries(json.data);
+}
+
+async function updateSeriesRow(rowIndex, seriesName, makeDefault) {
+  try {
+    const fd = new FormData();
+    fd.append('action', 'update');
+    fd.append('spreadsheetId', CONFIG.SPREADSHEET_ID);
+    fd.append('sheetName', CONFIG.SOURCE_SHEET);
+    fd.append('rowIndex', rowIndex);
+    fd.append('Series Name', seriesName);
+    fd.append('Default', makeDefault ? 'Default' : '');
+    const res = await fetch(CONFIG.API_URL, { method: 'POST', body: fd });
+    const json = await res.json();
+    return json.status === 'success';
+  } catch (err) {
+    console.warn('updateSeriesRow failed:', err);
+    return false;
+  }
+}
+
+async function insertSeriesRow(seriesName, makeDefault) {
+  try {
+    const fd = new FormData();
+    fd.append('action', 'insert');
+    fd.append('spreadsheetId', CONFIG.SPREADSHEET_ID);
+    fd.append('sheetName', CONFIG.SOURCE_SHEET);
+    fd.append('Series Name', seriesName);
+    fd.append('Default', makeDefault ? 'Default' : '');
+    const res = await fetch(CONFIG.API_URL, { method: 'POST', body: fd });
+    const json = await res.json();
+    return json.status === 'success';
+  } catch (err) {
+    console.warn('insertSeriesRow failed:', err);
+    return false;
+  }
+}
+
+/* ============================================================
+   ADD BUTTON
+   ============================================================ */
+$('addBtn').addEventListener('click', async () => {
+  form.reset();
+  seriesInput.value = '';
+  dateInput.value = todayISO();
+  defaultBtn.classList.remove('active');
+  defaultBtn.disabled = false;
+  isDefaultSelected = false;
+
+  if (defaultSeriesName) seriesInput.value = defaultSeriesName;
+
+  switchView('form');
+  setTimeout(() => dateInput.focus(), 300);
+
+  await loadSeries(true);
+  if (!seriesInput.value && defaultSeriesName) seriesInput.value = defaultSeriesName;
+  refreshDefaultButtonState();
+});
+
+$('refreshBtn').addEventListener('click', async () => {
+  showToast('Refreshing…', 'gold');
+  await Promise.all([
+    fetchExpenses({ force: true }),
+    loadSeries(true)
+  ]);
+});
+
+/* ============================================================
+   SEARCH / FILTER
+   ============================================================ */
+searchInput.addEventListener('input', () => {
+  searchWrap.classList.toggle('has-value', searchInput.value.length > 0);
+  renderTable();
+});
+searchClear.addEventListener('click', () => {
+  searchInput.value = '';
+  searchWrap.classList.remove('has-value');
+  searchInput.focus();
+  renderTable();
+});
+seriesFilter.addEventListener('change', renderTable);
+
+/* ============================================================
+   ADD FORM SUBMIT — all fields optional
+   ============================================================ */
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const isoDate = dateInput.value;
+  const series = seriesInput.value.trim();
+  const expName = expenseName.value.trim();
+  const party = partyName.value.trim();
+  const amount = amountInput.value.trim();
+  const note = noteInput.value.trim();
+
+  if (!isoDate && !series && !expName && !party && !amount && !note) {
+    showToast('Please fill at least one field', 'error');
+    return;
+  }
+
+  setSubmitLoading(true);
+  setSyncState('syncing', 'Saving');
+
+  try {
+    const formattedDate = isoDate ? formatDateDDMMMYY(isoDate) : '';
+
+    const fd = new FormData();
+    fd.append('action', 'insert');
+    fd.append('spreadsheetId', CONFIG.SPREADSHEET_ID);
+    fd.append('sheetName', CONFIG.EXPENSES_SHEET);
+    fd.append('Date', formattedDate);
+    fd.append('Series Name', series);
+    fd.append('Expenses Name', expName);
+    fd.append('Party Name', party);
+    fd.append('Amount', amount);
+    fd.append('Note', note);
+
+    const res = await fetch(CONFIG.API_URL, { method: 'POST', body: fd });
+    const json = await res.json();
+    if (json.status !== 'success') throw new Error(json.message || 'Save failed');
+
+    const known = seriesOptions.some(o => o.name.toLowerCase() === series.toLowerCase());
+    if (series && !known) {
+      if (isDefaultSelected) {
+        const freshRows = await fetchSourceWithRowIndex();
+        await Promise.all(
+          freshRows.filter(o => o.isDefault).map(o => updateSeriesRow(o.rowIndex, o.name, false))
+        );
+      }
+      await insertSeriesRow(series, isDefaultSelected);
+    }
+
+    showToast('Expense saved successfully', 'success');
+    newRecordSr = expenses.length + 1;
+
+    form.reset();
+    seriesInput.value = '';
+    defaultBtn.classList.remove('active');
+    defaultBtn.disabled = false;
+    isDefaultSelected = false;
+
+    await Promise.all([
+      fetchExpenses({ force: true, silent: true }),
+      loadSeries(true)
+    ]);
+    setSyncState('ok', 'Updated');
+    setTimeout(() => setSyncState('ok', 'Live'), 2000);
+    switchView('list');
+  } catch (err) {
+    showToast('Save failed: ' + err.message, 'error');
+    setSyncState('error', 'Error');
+  } finally {
+    setSubmitLoading(false);
+  }
+});
+
+function setSubmitLoading(on) {
+  submitBtn.classList.toggle('loading', on);
+  submitBtn.disabled = on;
+}
+
+/* ============================================================
+   BACKGROUND AUTO-REFRESH
+   ============================================================ */
+function startBackgroundRefresh() {
+  stopBackgroundRefresh();
+  const delay = document.hidden ? CONFIG.IDLE_REFRESH_MS : CONFIG.BACKGROUND_REFRESH_MS;
+  backgroundTimer = setInterval(() => {
+    if (currentView === 'list' || document.hidden) {
+      silentRefreshExpenses();
+    }
+  }, delay);
+}
+function stopBackgroundRefresh() {
+  if (backgroundTimer) {
+    clearInterval(backgroundTimer);
+    backgroundTimer = null;
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) silentRefreshExpenses();
+  startBackgroundRefresh();
+});
+
+let lastFocusRefresh = 0;
+window.addEventListener('focus', () => {
+  const now = Date.now();
+  if (now - lastFocusRefresh > 5000) {
+    lastFocusRefresh = now;
+    silentRefreshExpenses();
+  }
+});
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+(async function boot() {
+  dateInput.value = todayISO();
+
+  const cached = getCachedExpenses();
+  if (cached && cached.data) {
+    expenses = cached.data;
+    lastFetchHash = hashData(expenses);
+    renderTable();
+    setSyncState('ok', 'Cached');
+  }
+
+  await loadSeries();
+  await fetchExpenses({ silent: !!cached });
+  startBackgroundRefresh();
+})();
+</script>
+</body>
+</html>

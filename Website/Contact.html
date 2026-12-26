@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bolflix · Contact Messages</title>
+<style>
+  :root {
+    --bg:#0b0b10; --bg-2:#13131a; --bg-3:#1a1a23;
+    --surface:rgba(255,255,255,.045); --surface-2:rgba(255,255,255,.08);
+    --border:rgba(255,255,255,.10); --border-strong:rgba(255,255,255,.18);
+    --text:#f5f5f8; --text-2:#b9b9c6; --text-3:#7c7c8a;
+    --accent:#e50914; --accent-2:#ff1f2a; --accent-glow:rgba(229,9,20,.40);
+    --gold:#ffc107; --gold-2:#ffdb4d; --gold-glow:rgba(255,193,7,.35); --gold-soft:rgba(255,193,7,.14);
+    --green:#4ade80; --red:#ff6b6b; --blue:#60a5fa;
+    --shadow:0 14px 44px rgba(0,0,0,.55); --shadow-sm:0 4px 16px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+  html[data-theme="light"] {
+    --bg:#f3f3f7; --bg-2:#ffffff; --bg-3:#ececf2;
+    --surface:rgba(0,0,0,.035); --surface-2:rgba(0,0,0,.065);
+    --border:rgba(0,0,0,.09); --border-strong:rgba(0,0,0,.16);
+    --text:#14141a; --text-2:#4c4c58; --text-3:#8a8a96;
+    --accent:#d4080f; --accent-2:#e50914; --accent-glow:rgba(212,8,15,.28);
+    --gold:#b8860b; --gold-2:#d4a017; --gold-glow:rgba(184,134,11,.28); --gold-soft:rgba(184,134,11,.14);
+    --green:#15803d; --red:#dc2626; --blue:#2563eb;
+    --shadow:0 14px 44px rgba(0,0,0,.14); --shadow-sm:0 4px 16px rgba(0,0,0,.08);
+    color-scheme:light;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--text);background:var(--bg);transition:background .35s,color .35s}
+  body{overflow-x:hidden;min-height:100vh}
+
+  /* Topbar */
+  .topbar{position:sticky;top:0;height:62px;padding:0 20px;display:flex;align-items:center;gap:12px;background:var(--bg-2);border-bottom:1px solid var(--border);z-index:50;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+  .back-btn{width:38px;height:38px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+  .back-btn:hover{background:var(--surface-2);border-color:var(--border-strong)}
+  .back-btn:active{transform:scale(.92)}
+  .back-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .topbar-title{font-size:1.05rem;font-weight:700;flex:1;letter-spacing:-.3px}
+  .topbar-title .accent{background:linear-gradient(100deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-weight:800}
+  .sync-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:20px;font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;background:var(--surface);border:1px solid var(--border);color:var(--text-3);white-space:nowrap;transition:all .3s}
+  .sync-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(74,222,128,.7);animation:pulse 1.8s ease-in-out infinite}
+  .sync-badge.syncing .dot{background:var(--gold);box-shadow:0 0 8px var(--gold-glow)}
+  .sync-badge.error .dot{background:var(--red);animation:none}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+  /* Page */
+  .page{max-width:1000px;margin:0 auto;padding:20px 18px 80px}
+  .page-head{margin-bottom:18px}
+  .page-head h1{font-size:clamp(1.4rem,5vw,1.9rem);font-weight:800;letter-spacing:-.5px;line-height:1.15}
+  .page-head h1 .gold{color:var(--gold)}
+  .page-head p{font-size:.86rem;color:var(--text-3);margin-top:4px}
+
+  /* Toolbar: refresh + search */
+  .toolbar{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-bottom:14px}
+  .refresh-btn{padding:11px 16px;border-radius:11px;font-size:.86rem;font-weight:700;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border:1.5px solid rgba(255,193,7,.4);background:var(--gold-soft);color:var(--gold);transition:transform .15s,background .2s,opacity .2s;white-space:nowrap}
+  .refresh-btn:hover{background:rgba(255,193,7,.22);transform:translateY(-1px)}
+  .refresh-btn:active{transform:translateY(0) scale(.97)}
+  .refresh-btn.loading{pointer-events:none;opacity:.75}
+  .refresh-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .refresh-btn.loading svg{display:none}
+  .refresh-btn .spin{display:none;width:14px;height:14px;border:2px solid rgba(255,193,7,.3);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite}
+  .refresh-btn.loading .spin{display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .search-wrap{position:relative}
+  .search-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;stroke:var(--text-3);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  .search-wrap input{width:100%;padding:12px 14px 12px 42px;border-radius:11px;font-size:.88rem;font-family:inherit;border:1.5px solid var(--border);background:var(--surface);color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
+  .search-wrap input:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-glow);background:var(--surface-2)}
+  .search-wrap input::placeholder{color:var(--text-3)}
+
+  /* Count line */
+  .count-line{font-size:.78rem;color:var(--text-3);margin-bottom:12px;padding-left:2px}
+  .count-line b{color:var(--gold);font-weight:700}
+
+  /* Message list — cards, newest first */
+  .msg-list{display:flex;flex-direction:column;gap:12px}
+  .msg-card{background:var(--bg-2);border:1px solid var(--border);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow-sm);transition:border-color .2s,transform .15s,box-shadow .2s;position:relative;overflow:hidden}
+  .msg-card:hover{border-color:var(--border-strong);transform:translateY(-1px);box-shadow:0 10px 28px rgba(0,0,0,.35)}
+  .msg-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--gold),var(--accent));opacity:.85}
+  .msg-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+  .msg-avatar{width:42px;height:42px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.9rem;color:#1a1a1f;background:linear-gradient(135deg,var(--gold),var(--gold-2));box-shadow:0 4px 12px var(--gold-glow)}
+  .msg-who{flex:1;min-width:0}
+  .msg-name{font-size:1rem;font-weight:800;letter-spacing:-.2px;word-break:break-word;line-height:1.2}
+  .msg-email{font-size:.78rem;color:var(--text-3);margin-top:2px;display:inline-flex;align-items:center;gap:5px;word-break:break-all;text-decoration:none;transition:color .2s}
+  .msg-email:hover{color:var(--blue)}
+  .msg-email svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .msg-sr{font-size:.66rem;font-weight:800;color:var(--gold);background:var(--gold-soft);padding:3px 9px;border-radius:7px;border:1px solid rgba(255,193,7,.3);white-space:nowrap;align-self:flex-start}
+  .msg-subject{font-size:.86rem;font-weight:700;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:7px;word-break:break-word}
+  .msg-subject svg{width:14px;height:14px;stroke:var(--gold);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .msg-body{font-size:.86rem;color:var(--text-2);line-height:1.55;white-space:pre-wrap;word-break:break-word;padding:10px 12px;background:var(--surface);border-radius:10px;border:1px solid var(--border)}
+
+  /* Empty / loading / error states */
+  .state{padding:44px 16px;text-align:center;color:var(--text-3);font-size:.9rem;background:var(--bg-2);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-sm)}
+  .state .big-spin{width:36px;height:36px;border:3px solid var(--surface-2);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 14px}
+  .state svg{width:44px;height:44px;stroke:var(--text-3);fill:none;stroke-width:1.5;opacity:.55;margin-bottom:10px}
+  .state .sub{font-size:.78rem;color:var(--text-3);margin-top:6px}
+
+  /* Toast */
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--bg-3);color:var(--text);padding:13px 22px;border-radius:12px;border:1px solid var(--border-strong);box-shadow:var(--shadow);font-size:.88rem;font-weight:600;z-index:9999;max-width:90vw;opacity:0;transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .3s;pointer-events:none;display:flex;align-items:center;gap:8px}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .toast.success{border-color:rgba(74,222,128,.5);color:var(--green)}
+  .toast.error{border-color:rgba(255,107,107,.5);color:var(--red)}
+  .toast.gold{border-color:var(--gold);color:var(--gold)}
+
+  /* Responsive */
+  @media (max-width:768px){
+    .topbar{padding:0 14px;height:58px;gap:8px}
+    .topbar-title{font-size:.92rem}
+    .page{padding:16px 12px 70px}
+    .toolbar{grid-template-columns:1fr}
+    .refresh-btn{justify-content:center}
+    .msg-card{padding:14px 14px 14px 16px}
+    .msg-avatar{width:38px;height:38px;font-size:.82rem}
+    .msg-name{font-size:.94rem}
+    .msg-body{font-size:.82rem}
+  }
+  @media (max-width:380px){
+    .msg-top{gap:10px}
+    .msg-sr{order:3;margin-left:auto}
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<!-- Auth guard (same convention as Originals.html / Audition.html) -->
+<script>
+(function guard(){
+  try{
+    const remRaw=localStorage.getItem('bolflix_remember');
+    const sesRaw=sessionStorage.getItem('bolflix_session');
+    let valid=false;
+    if(remRaw){const r=JSON.parse(remRaw);if(r.expiresAt&&Date.now()<=r.expiresAt)valid=true;else localStorage.removeItem('bolflix_remember');}
+    if(!valid&&sesRaw){const s=JSON.parse(sesRaw);if(s&&s.username)valid=true;}
+    if(!valid){window.location.replace('index.html');document.documentElement.style.visibility='hidden';}
+  }catch(_){window.location.replace('index.html');}
+})();
+</script>
+
+<div class="topbar">
+  <button class="back-btn" onclick="location.href='Website/home.html'" aria-label="Back">
+    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+  </button>
+  <div class="topbar-title">Bol<span class="accent">flix</span> · Contact</div>
+  <span class="sync-badge" id="syncBadge"><span class="dot"></span><span id="syncText">Live</span></span>
+</div>
+
+<div class="page">
+  <div class="page-head">
+    <h1>Contact <span class="gold">Messages</span></h1>
+    <p>Latest first · messages submitted through the contact form</p>
+  </div>
+
+  <div class="toolbar">
+    <button class="refresh-btn" id="refreshBtn" type="button">
+      <span class="spin"></span>
+      <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      <span>Refresh</span>
+    </button>
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="searchInput" type="search" placeholder="Search by name, email, subject, message…" autocomplete="off" />
+    </div>
+  </div>
+
+  <div class="count-line" id="countLine"></div>
+
+  <div class="msg-list" id="msgList"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   CONFIG
+   ============================================================ */
+const CONFIG = {
+  API_URL: 'https://script.google.com/macros/s/AKfycbzGPJNBKajM8udnmIKHMFOL5Zr1qX1JLVcpYLp6JfPbIUzveDlfM_X2m8f_ye34aQ8k/exec',
+  SPREADSHEET_ID: '12L78K0kUbvjb3eLSUB1JF2g8P9311BmG0TQ_aIUFgFs',
+  SHEET_NAME: 'Contact',
+  GET_ACTION: 'getfrontpage',
+  THEME_KEY: 'bolflix_theme',
+  CACHE_KEY: 'bolflix_contact_cache_v1',
+  CACHE_TTL_MS: 2 * 60 * 1000,
+  POLL_MS: 30 * 1000,
+  FETCH_TIMEOUT_MS: 20000,
+  HEADERS: ['Sr. No', 'Full Name', 'Email', 'Subject', 'Message']
+};
+
+/* ============================================================
+   DOM / UTIL
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+function escapeHtml(s){
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function showToast(msg, type = 'success'){
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => t.classList.remove('show'), 3000);
+}
+function setSync(state, text){
+  const b = $('syncBadge');
+  b.classList.remove('syncing','error');
+  if(state === 'syncing') b.classList.add('syncing');
+  else if(state === 'error') b.classList.add('error');
+  $('syncText').textContent = text;
+}
+function normKey(s){ return String(s).trim().toLowerCase().replace(/[\s._-]+/g,''); }
+function getField(row, name){
+  if(row[name] !== undefined) return row[name];
+  const target = normKey(name);
+  const k = Object.keys(row).find(key => normKey(key) === target);
+  return k ? row[k] : '';
+}
+
+/* ============================================================
+   THEME — follows stored preference or OS, no toggle button
+   ============================================================ */
+function applyTheme(theme){ document.documentElement.setAttribute('data-theme', theme); }
+(function initTheme(){
+  let s = null;
+  try{ s = localStorage.getItem(CONFIG.THEME_KEY); }catch(_){}
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(s === 'dark' || s === 'light' ? s : (prefersDark ? 'dark' : 'light'));
+  try{
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+      if(!localStorage.getItem(CONFIG.THEME_KEY)) applyTheme(e.matches ? 'dark' : 'light');
+    });
+  }catch(_){}
+})();
+
+/* ============================================================
+   AUTH
+   ============================================================ */
+function getAuthToken(){
+  try{
+    const rem = localStorage.getItem('bolflix_remember');
+    if(rem){ const r = JSON.parse(rem); if(r && r.token && (!r.expiresAt || Date.now() <= r.expiresAt)) return r.token; }
+    const ses = sessionStorage.getItem('bolflix_session');
+    if(ses){ const s = JSON.parse(ses); if(s && s.token) return s.token; }
+  }catch(_){}
+  return '';
+}
+
+/* ============================================================
+   API — with 20s AbortController timeout so a hang can't freeze UI
+   ============================================================ */
+async function apiGetRows(){
+  const token = getAuthToken();
+  const params = new URLSearchParams({
+    action: CONFIG.GET_ACTION,
+    spreadsheetId: CONFIG.SPREADSHEET_ID,
+    frontSpreadsheetId: CONFIG.SPREADSHEET_ID,
+    frontSheetName: CONFIG.SHEET_NAME,
+    sheetName: CONFIG.SHEET_NAME,
+    t: String(Date.now())
+  });
+  if(token) params.set('token', token);
+
+  const ctrl = new AbortController();
+  const timeoutId = setTimeout(() => ctrl.abort(), CONFIG.FETCH_TIMEOUT_MS);
+
+  let res;
+  try{
+    res = await fetch(`${CONFIG.API_URL}?${params.toString()}`, {
+      cache: 'no-store',
+      signal: ctrl.signal
+    });
+  }catch(err){
+    if(err && err.name === 'AbortError') throw new Error('Request timed out');
+    throw err;
+  }finally{
+    clearTimeout(timeoutId);
+  }
+
+  if(!res.ok) throw new Error('HTTP ' + res.status);
+  const text = await res.text();
+  let json;
+  try { json = JSON.parse(text); }
+  catch(e){ throw new Error('Server returned non-JSON: ' + text.slice(0,120)); }
+  if(json.status !== 'success' || !Array.isArray(json.data)) {
+    throw new Error((json && json.message) || 'Bad response');
+  }
+  return json.data;
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let allRows = [];
+let displayRows = [];
+let loading = false;
+let hasFetchedOnce = false;      // spinner gate — only true before the first completion
+let fetchPromise = null;         // coalesce concurrent fetches
+let lastFetch = 0;
+let lastSignature = '';
+let pollTimer = null;
+let searchTerm = '';
+
+/* ============================================================
+   LOAD — cached, coalesced, auto-refresh, spinner-safe
+   ============================================================ */
+async function loadRows(force = false, silent = false){
+  if(fetchPromise) return fetchPromise;
+
+  // 1) Cache path (skip when forcing)
+  if(!force){
+    try{
+      const raw = localStorage.getItem(CONFIG.CACHE_KEY);
+      if(raw){
+        const p = JSON.parse(raw);
+        if(p.ts && Date.now() - p.ts < CONFIG.CACHE_TTL_MS && Array.isArray(p.rows)){
+          allRows = p.rows;
+          lastFetch = p.ts;
+          lastSignature = p.sig || '';
+          hasFetchedOnce = true;       // cache hit counts as "fetched"
+          rebuildDisplay();
+          if(!silent) setSync('ok','Live');
+          return;
+        }
+      }
+    }catch(_){}
+  }
+
+  loading = true;
+  if(!silent) setSync('syncing','Loading');
+  // Spinner ONLY on the very first fetch. Once anything has completed
+  // (success or failure), the real state is rendered instead.
+  if(!hasFetchedOnce) renderLoading();
+
+  fetchPromise = (async () => {
+    try{
+      const rows = await apiGetRows();
+      hasFetchedOnce = true;
+      const sig = signatureOf(rows);
+      if(sig !== lastSignature){
+        allRows = rows;
+        lastSignature = sig;
+        lastFetch = Date.now();
+        try{
+          localStorage.setItem(CONFIG.CACHE_KEY, JSON.stringify({
+            ts: lastFetch, rows: allRows, sig: lastSignature
+          }));
+        }catch(_){}
+      }else{
+        lastFetch = Date.now();
+        try{
+          localStorage.setItem(CONFIG.CACHE_KEY, JSON.stringify({
+            ts: lastFetch, rows: allRows, sig: lastSignature
+          }));
+        }catch(_){}
+      }
+      setSync('ok','Live');
+      if(!silent && allRows.length) showToast('Updated · ' + allRows.length + ' messages', 'success');
+    }catch(err){
+      hasFetchedOnce = true;
+      console.error('loadRows:', err);
+      setSync('error','Error');
+      if(!silent) showToast('Load failed: ' + err.message, 'error');
+      if(!allRows.length) renderError(err.message);
+    }finally{
+      // CRITICAL: reset loading BEFORE the final render so the spinner guard
+      // in renderList() no longer matches and the real state (cards / empty /
+      // error) replaces the spinner.
+      loading = false;
+      fetchPromise = null;
+      rebuildDisplay();
+    }
+  })();
+  return fetchPromise;
+}
+
+function signatureOf(rows){
+  try{
+    return rows.length + '|' +
+      (rows[0] ? JSON.stringify(rows[0]).slice(0,80) : '') + '|' +
+      (rows[rows.length-1] ? JSON.stringify(rows[rows.length-1]).slice(0,80) : '') + '|' +
+      rows.map(r => getField(r,'Sr. No') + ':' + getField(r,'Full Name')).join('~').slice(0,200);
+  }catch(_){ return String(rows.length); }
+}
+
+function startPolling(){
+  if(pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(() => {
+    if(document.hidden) return;
+    if(fetchPromise) return;
+    loadRows(true, true);            // silent background fetch
+  }, CONFIG.POLL_MS);
+}
+document.addEventListener('visibilitychange', () => {
+  if(!document.hidden && Date.now() - lastFetch > CONFIG.POLL_MS){
+    loadRows(true, true);
+  }
+});
+
+/* ============================================================
+   ORDERING — latest on top
+   ============================================================ */
+function rowSr(row){
+  const v = parseInt(getField(row,'Sr. No'), 10);
+  return isNaN(v) ? 0 : v;
+}
+function rowDate(row){
+  const candidates = ['Date','Timestamp','Created','Created At','Submitted At','Time'];
+  for(const c of candidates){
+    const v = getField(row, c);
+    if(!v) continue;
+    if(v instanceof Date) return v;
+    const s = String(v).trim();
+    if(!s) continue;
+    if(/^\d{4}-\d{2}-\d{2}/.test(s)){ const d = new Date(s); if(!isNaN(d)) return d; }
+    let m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+    if(m){
+      let [_, a, b, y] = m; y = Number(y); if(y < 100) y += 2000;
+      const d = new Date(y, Number(b) - 1, Number(a));
+      if(!isNaN(d)) return d;
+    }
+    const d = new Date(s);
+    if(!isNaN(d)) return d;
+  }
+  return null;
+}
+function sortLatestFirst(rows){
+  const out = rows.slice();
+  out.sort((a, b) => {
+    const da = rowDate(a), db = rowDate(b);
+    if(da && db && da.getTime() !== db.getTime()) return db - da;
+    if(da && !db) return -1;
+    if(!da && db) return 1;
+    return rowSr(b) - rowSr(a);      // fallback: highest Sr. No first
+  });
+  return out;
+}
+
+/* ============================================================
+   SEARCH
+   ============================================================ */
+function applySearch(rows){
+  const q = searchTerm.trim().toLowerCase();
+  if(!q) return rows;
+  return rows.filter(r => {
+    const hay = [
+      getField(r,'Full Name'), getField(r,'Email'),
+      getField(r,'Subject'), getField(r,'Message')
+    ].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+function rebuildDisplay(){
+  let rows = sortLatestFirst(allRows);
+  rows = applySearch(rows);
+  displayRows = rows;
+  renderList();
+
+  const n = displayRows.length;
+  if(allRows.length === 0 && !searchTerm.trim()){
+    // Sheet is genuinely empty — no count to show.
+    $('countLine').textContent = '';
+  }else{
+    $('countLine').innerHTML = `<b>${n}</b> ${n === 1 ? 'message' : 'messages'} · sorted latest first`;
+  }
+}
+
+/* ============================================================
+   RENDER — loading / error / empty (2 kinds) / cards
+   ============================================================ */
+function renderLoading(){
+  $('msgList').innerHTML = `<div class="state"><div class="big-spin"></div>Loading messages…</div>`;
+  $('countLine').textContent = '';
+}
+function renderError(msg){
+  $('msgList').innerHTML = `<div class="state">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <div>Could not load messages.</div>
+    <div class="sub">${escapeHtml(msg || '')}</div>
+  </div>`;
+  $('countLine').textContent = '';
+}
+function renderEmpty(kind){
+  const wrap = $('msgList');
+  if(kind === 'sheet'){
+    wrap.innerHTML = `<div class="state">
+      <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <div><strong>Nothing to show</strong></div>
+      <div class="sub">No contact messages have been submitted yet.</div>
+    </div>`;
+  }else{
+    wrap.innerHTML = `<div class="state">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <div>No messages match your search.</div>
+      <div class="sub">Try a different keyword or clear the search.</div>
+    </div>`;
+  }
+}
+function initials(name){
+  const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+  if(!parts.length) return '?';
+  if(parts.length === 1) return parts[0].slice(0,2).toUpperCase();
+  return (parts[0][0] + parts[parts.length-1][0]).toUpperCase();
+}
+
+function renderList(){
+  const wrap = $('msgList');
+
+  // Spinner ONLY while the very first fetch is in flight.
+  // Once anything has completed (even an empty [] or an error), show the
+  // real state. This is the guard that was keeping the spinner stuck before.
+  if(loading && !allRows.length && !hasFetchedOnce){
+    renderLoading();
+    return;
+  }
+
+  if(!displayRows.length){
+    const sheetIsEmpty = allRows.length === 0 && !searchTerm.trim();
+    renderEmpty(sheetIsEmpty ? 'sheet' : 'search');
+    return;
+  }
+
+  wrap.innerHTML = displayRows.map(row => {
+    const sr = getField(row,'Sr. No') || '';
+    const name = getField(row,'Full Name') || 'Unknown';
+    const email = String(getField(row,'Email') || '').trim();
+    const subject = getField(row,'Subject') || '';
+    const message = getField(row,'Message') || '';
+
+    const emailHtml = email
+      ? `<a class="msg-email" href="mailto:${escapeHtml(email)}">
+           <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+           ${escapeHtml(email)}
+         </a>`
+      : '';
+
+    const subjectHtml = subject
+      ? `<div class="msg-subject">
+           <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><polyline points="4 8 12 13 20 8"/></svg>
+           ${escapeHtml(subject)}
+         </div>`
+      : '';
+
+    const messageHtml = message
+      ? `<div class="msg-body">${escapeHtml(message)}</div>`
+      : `<div class="msg-body" style="color:var(--text-3);font-style:italic">No message content</div>`;
+
+    return `
+      <article class="msg-card">
+        <div class="msg-top">
+          <div class="msg-avatar" aria-hidden="true">${escapeHtml(initials(name))}</div>
+          <div class="msg-who">
+            <div class="msg-name">${escapeHtml(name)}</div>
+            ${emailHtml}
+          </div>
+          ${sr !== '' ? `<span class="msg-sr">#${escapeHtml(String(sr))}</span>` : ''}
+        </div>
+        ${subjectHtml}
+        ${messageHtml}
+      </article>
+    `;
+  }).join('');
+}
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+$('refreshBtn').addEventListener('click', async () => {
+  const btn = $('refreshBtn');
+  btn.classList.add('loading');
+  try{
+    await loadRows(true);
+    showToast('Refreshed', 'success');
+  }catch(_){
+    // loadRows already surfaced the error via toast; nothing more to do.
+  }finally{
+    btn.classList.remove('loading');     // always clears, even on timeout/error
+  }
+});
+
+let searchTimer = null;
+$('searchInput').addEventListener('input', (e) => {
+  const v = e.target.value;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    searchTerm = v;
+    rebuildDisplay();
+  }, 140);
+});
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+(async function boot(){
+  renderLoading();
+  await loadRows(false);
+  startPolling();
+})();
+</script>
+</body>
+</html>
